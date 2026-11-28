@@ -1,6 +1,3 @@
-# Materi PBO: class, enkapsulasi, instansiasi, asosiasi, abstraksi, SRP.
-"""Class Penghuni berdiri sendiri; tidak mewarisi Orang."""
-
 from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
@@ -10,15 +7,13 @@ if TYPE_CHECKING:
     from .kamar import Kamar
     from .penyewaan import Penyewaan
 
-
-# [CLASS, SRP] Mengelola identitas serta relasi sewa penghuni.
+# SRP. Mengelola identitas serta relasi sewa penghuni
 class Penghuni:
-    # [CONSTRUCTOR, ENKAPSULASI] Atribut private untuk setiap instance.
+    # ENKAPSULASI. Atribut private untuk setiap instance
     def __init__(self, id_penghuni: str, nama: str, no_telpon: str) -> None:
         self.__id_penghuni = teks_wajib(id_penghuni, "ID penghuni").upper()
         self.__nama = teks_wajib(nama, "Nama penghuni")
         self.__no_telpon = nomor_telepon_valid(no_telpon)
-        # [ASOSIASI] Menyimpan referensi transaksi aktif atau None.
         self.__penyewaan_aktif: Penyewaan | None = None
 
     @property
@@ -29,7 +24,7 @@ class Penghuni:
     def nama(self) -> str:
         return self.__nama
 
-    # [ENKAPSULASI] Perubahan nama melalui validasi.
+    # ENKAPSULASI. Perubahan nama melalui validasi
     @nama.setter
     def nama(self, nilai: str) -> None:
         self.__nama = teks_wajib(nilai, "Nama penghuni")
@@ -38,7 +33,7 @@ class Penghuni:
     def no_telpon(self) -> str:
         return self.__no_telpon
 
-    # [ENKAPSULASI] Perubahan telepon melalui validasi.
+    # ENKAPSULASI. Perubahan nomor telepon melalui validasi
     @no_telpon.setter
     def no_telpon(self, nilai: str) -> None:
         self.__no_telpon = nomor_telepon_valid(nilai)
@@ -55,12 +50,12 @@ class Penghuni:
         """Membuat transaksi antara satu penghuni dan satu kamar."""
         from .penyewaan import Penyewaan
 
-        # [INSTANSIASI, ASOSIASI] Membuat transaksi dengan objek penghuni dan kamar.
+        # INSTANSIASI. Membuat transaksi menggunakan objek penghuni dan kamar
         transaksi = Penyewaan(self, kamar, tanggal_masuk)
         transaksi.proses_penyewaan()
         return transaksi
 
-    # [ABSTRAKSI] Mendelegasikan aturan pengakhiran kepada objek transaksi.
+    # ABSTRAKSI. Memberikan aturan pengakhiran kepada objek transaksi
     def keluar_kamar(self, tanggal_keluar: str | date) -> Penyewaan:
         if self.__penyewaan_aktif is None:
             raise ValueError(f"Penghuni {self.id_penghuni} tidak memiliki sewa aktif.")
@@ -68,7 +63,7 @@ class Penghuni:
         transaksi.proses_pengakhiran(tanggal_keluar)
         return transaksi
 
-    # [ENKAPSULASI] Method internal (konvensi protected) untuk relasi transaksi.
+    # ENKAPSULASI. Method internal untuk relasi transaksi
     def _pasang_penyewaan(self, transaksi: Penyewaan) -> None:
         """Method internal yang dipakai class Penyewaan."""
         if self.__penyewaan_aktif is not None:
