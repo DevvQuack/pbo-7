@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kelola Kost - Kelompok 7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">K7</span>
+        <div>
+          <h1>Kelola Kost</h1>
+          <p id="ringkasan" class="ringkasan">Memuat data...</p>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Menu utama">
+        <button type="button" class="nav-btn is-active" data-view="kamar">Kamar</button>
+        <button type="button" class="nav-btn" data-view="penghuni">Penghuni</button>
+        <button type="button" class="nav-btn" data-view="sewa">Sewa</button>
+        <button type="button" class="nav-btn" data-view="laporan">Laporan</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div id="pesan" class="pesan" role="status" aria-live="polite" hidden></div>
+
+      <!-- KAMAR -->
+      <section id="view-kamar" class="view is-active" aria-labelledby="h-kamar">
+        <h2 id="h-kamar">Kamar</h2>
+        <div class="split">
+          <div>
+            <div id="grid-kamar" class="grid-kamar"></div>
+          </div>
+          <form id="form-kamar" class="panel" novalidate>
+            <h3>Tambah kamar</h3>
+            <label>Nomor kamar
+              <input name="nomor_kamar" placeholder="A1" autocomplete="off" required>
+            </label>
+            <label>Tipe kamar
+              <input name="tipe" placeholder="Standar" autocomplete="off" required>
+            </label>
+            <label>Harga sewa per bulan (Rp)
+              <input name="harga_sewa" type="number" min="1" step="1" placeholder="500000" required>
+            </label>
+            <button class="btn" type="submit">Simpan kamar</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PENGHUNI -->
+      <section id="view-penghuni" class="view" aria-labelledby="h-penghuni">
+        <h2 id="h-penghuni">Penghuni</h2>
+        <div class="split">
+          <div class="tabel-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Nama</th><th>No. telepon</th><th>Kamar</th></tr></thead>
+              <tbody id="tbody-penghuni"></tbody>
+            </table>
+          </div>
+          <form id="form-penghuni" class="panel" novalidate>
+            <h3>Daftarkan penghuni</h3>
+            <label>Nama lengkap
+              <input name="nama" autocomplete="off" required>
+            </label>
+            <label>No. telepon
+              <input name="no_telpon" inputmode="numeric" placeholder="081234567890" autocomplete="off" required>
+            </label>
+            <button class="btn" type="submit">Daftarkan penghuni</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- SEWA -->
+      <section id="view-sewa" class="view" aria-labelledby="h-sewa">
+        <h2 id="h-sewa">Sewa</h2>
+        <div class="dua-form">
+          <form id="form-sewa" class="panel" novalidate>
+            <h3>Sewa kamar</h3>
+            <label>Penghuni
+              <select name="id_penghuni" required></select>
+            </label>
+            <label>Kamar tersedia
+              <select name="nomor_kamar" required></select>
+            </label>
+            <label>Tanggal masuk
+              <input name="tanggal_masuk" type="date" required>
+            </label>
+            <button class="btn" type="submit">Sewa kamar</button>
+          </form>
+
+          <form id="form-akhiri" class="panel" novalidate>
+            <h3>Akhiri sewa</h3>
+            <label>Penghuni yang sedang menyewa
+              <select name="id_penghuni" required></select>
+            </label>
+            <label>Tanggal keluar
+              <input name="tanggal_keluar" type="date" required>
+            </label>
+            <button class="btn btn-sekunder" type="submit">Akhiri sewa</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- LAPORAN -->
+      <section id="view-laporan" class="view" aria-labelledby="h-laporan">
+        <h2 id="h-laporan">Laporan penyewaan</h2>
+        <div class="tabel-wrap">
+          <table>
+            <thead><tr><th>Penghuni</th><th>Kamar</th><th>Tanggal masuk</th><th>Tanggal keluar</th></tr></thead>
+            <tbody id="tbody-laporan"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
