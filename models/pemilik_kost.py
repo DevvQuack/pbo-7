@@ -1,7 +1,6 @@
 from .validasi import nomor_telepon_valid, teks_wajib
 
-
-class PemilikKost:
+class PemilikKost: # ENKAPSULASI
     def __init__(self, id_pemilik: str, nama: str, no_telpon: str) -> None:
         self.__id_pemilik = teks_wajib(id_pemilik, "ID pemilik").upper()
         self.__nama = teks_wajib(nama, "Nama pemilik")
