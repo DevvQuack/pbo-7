@@ -75,3 +75,69 @@ mainNav.querySelectorAll("a").forEach((link) => {
     mainNav.classList.remove("is-open");
   });
 });
+
+// ---------- Terhubung ke API Flask ----------
+const pesanAdmin = document.querySelector("#admin-pesan");
+
+// Mengamankan teks dari pengguna sebelum dimasukkan ke HTML
+const esc = (t) =>
+  String(t).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function tampilPesan(teks, gagal = false) {
+  pesanAdmin.textContent = teks;
+  pesanAdmin.style.color = gagal ? "#c0392b" : "#1e8449";
+}
+
+async function kirim(url, data) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const hasil = await res.json();
+  if (!res.ok) throw new Error(hasil.error || "Terjadi kesalahan.");
+  return hasil;
+}
+
+async function muatSemua() {
+  const [kamar, penghuni, laporan] = await Promise.all([
+    fetch("/api/kamar").then((r) => r.json()),
+    fetch("/api/penghuni").then((r) => r.json()),
+    fetch("/api/laporan").then((r) => r.json()),
+  ]);
+
+  document.querySelector("#daftar-kamar").innerHTML = kamar.map((k) => `
+    <article class="listing-card">
+      <h3>Kamar ${esc(k.nomor_kamar)} (${esc(k.tipe)})</h3>
+      <p>Rp${k.harga_sewa.toLocaleString("id-ID")} / bulan</p>
+      <p>Status: ${esc(k.status)}${k.penghuni ? " - " + esc(k.penghuni) : ""}</p>
+    </article>`).join("") || "<p>Belum ada kamar.</p>";
+
+  document.querySelector("#daftar-penghuni").innerHTML = penghuni.map((p) => `
+    <li>${esc(p.id_penghuni)} - ${esc(p.nama)} (${esc(p.no_telpon)})
+        ${p.kamar_aktif ? "- kamar " + esc(p.kamar_aktif) : ""}</li>`).join("")
+    || "<li>Belum ada penghuni.</li>";
+
+  document.querySelector("#tabel-laporan tbody").innerHTML = laporan.map((s) => `
+    <tr>
+      <td>${esc(s.nama)}</td><td>${esc(s.nomor_kamar)}</td>
+      <td>${esc(s.tanggal_masuk)}</td><td>${s.tanggal_keluar ? esc(s.tanggal_keluar) : "Aktif"}</td>
+    </tr>`).join("");
+}
+
+document.querySelectorAll(".admin-form").forEach((form) => {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      await kirim(form.dataset.url, Object.fromEntries(new FormData(form)));
+      tampilPesan(form.dataset.sukses);
+      form.reset();
+      muatSemua();
+    } catch (err) {
+      tampilPesan(err.message, true);   // pesan error dari models/ tampil di sini
+    }
+  });
+});
+
+muatSemua();
