@@ -1,4 +1,3 @@
-# Materi PBO: abstraksi, abstract class, inheritance, overriding, enkapsulasi, SRP, OCP, ISP, DIP.
 # LSP: implementasi diharapkan memenuhi kontrak; perlu uji perilaku transaksi nyata.
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
