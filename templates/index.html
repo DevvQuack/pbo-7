@@ -14,8 +14,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
-    <script src="script.js" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
   </head>
   <body>
     <header class="site-header page-shell">
@@ -226,6 +226,53 @@
           <a class="button promo-button" href="#kost-populer">Temukan kost impian <span aria-hidden="true">↗</span></a>
           <div class="promo-footnote"><span>✳</span> Pilihan nyaman untuk setiap cerita.</div>
         </div>
+      </section>
+
+      <section class="page-shell admin-section" id="kelola">
+        <h2>Kelola Kost</h2>
+        <p class="section-subtitle" id="admin-pesan">Tambah kamar, daftarkan penghuni, lalu atur penyewaan.</p>
+
+        <form class="admin-form" data-url="/api/kamar" data-sukses="Kamar berhasil ditambahkan.">
+          <h3>Tambah kamar</h3>
+          <input name="nomor_kamar" placeholder="Nomor kamar (A1)" required />
+          <input name="tipe" placeholder="Tipe (Standar/AC)" required />
+          <input name="harga_sewa" type="number" placeholder="Harga sewa" required />
+          <button class="button button-dark" type="submit">Simpan</button>
+        </form>
+
+        <form class="admin-form" data-url="/api/penghuni" data-sukses="Penghuni berhasil didaftarkan.">
+          <h3>Daftarkan penghuni</h3>
+          <input name="nama" placeholder="Nama" required />
+          <input name="no_telpon" placeholder="081234567890" required />
+          <button class="button button-dark" type="submit">Daftarkan</button>
+        </form>
+
+        <form class="admin-form" data-url="/api/sewa" data-sukses="Penyewaan berhasil.">
+          <h3>Sewa kamar</h3>
+          <input name="id_penghuni" placeholder="ID penghuni (P001)" required />
+          <input name="nomor_kamar" placeholder="Nomor kamar" required />
+          <input name="tanggal_masuk" type="date" required />
+          <button class="button button-dark" type="submit">Sewa</button>
+        </form>
+
+        <form class="admin-form" data-url="/api/sewa/akhiri" data-sukses="Sewa berhasil diakhiri.">
+          <h3>Akhiri sewa</h3>
+          <input name="id_penghuni" placeholder="ID penghuni" required />
+          <input name="tanggal_keluar" type="date" required />
+          <button class="button button-dark" type="submit">Akhiri</button>
+        </form>
+
+        <h3>Daftar kamar</h3>
+        <div class="listing-grid" id="daftar-kamar"></div>
+
+        <h3>Daftar penghuni</h3>
+        <ul id="daftar-penghuni"></ul>
+
+        <h3>Laporan penyewaan</h3>
+        <table id="tabel-laporan">
+          <thead><tr><th>Penghuni</th><th>Kamar</th><th>Masuk</th><th>Keluar</th></tr></thead>
+          <tbody></tbody>
+        </table>
       </section>
     </main>
 
