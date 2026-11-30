@@ -1,290 +1,56 @@
+<!-- Materi: view HTML/Jinja2, pemisahan tanggung jawab (SRP arsitektur).
+     Mengakses objek domain dan ringkasan; bukan deklarasi class Python. -->
 <!doctype html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Temukan kost nyaman, aman, dan sesuai budget di dekat kampus atau tempat kerjamu."
-    />
-    <title>Nestara — Temukan Kost Nyamanmu</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
-    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
-  </head>
-  <body>
-    <header class="site-header page-shell">
-      <a class="brand" href="#" aria-label="Nestara, beranda">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none">
-            <path d="M5 14.3 16 5l11 9.3v12.2a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5V14.3Z" fill="currentColor" />
-            <path d="M12.2 27V17h7.6v10" stroke="white" stroke-width="2" stroke-linejoin="round" />
-            <path d="m3.8 15.2 12.2-10 12.2 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </span>
-        <span>nestara<span class="brand-dot">.</span></span>
-      </a>
-
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
-        <span></span><span></span><span class="visually-hidden">Buka navigasi</span>
-      </button>
-      <nav class="main-nav" id="primary-nav" aria-label="Navigasi utama">
-        <a href="#kost-populer">Cari Kost</a>
-        <a href="#cara-kerja">Cara Kerja</a>
-        <a href="#tentang">Tentang Kami</a>
-        <a href="#promo">Bantuan</a>
-      </nav>
-      <a class="button button-dark header-cta" href="#kost-populer">Mulai Cari <span aria-hidden="true">↗</span></a>
-    </header>
-
-    <main>
-      <section class="hero page-shell" aria-labelledby="hero-title">
-        <div class="hero-content">
-          <span class="eyebrow hero-eyebrow"><span class="live-dot"></span> Tempat baru, cerita baru</span>
-          <h1 id="hero-title">Pulang ke tempat<br />yang terasa <em>rumah.</em></h1>
-          <p>Temukan kost nyaman yang bikin hari-harimu terasa lebih mudah.</p>
-
-          <form class="search-panel" id="search-form">
-            <label class="search-field" for="area-search">
-              <span class="field-icon" aria-hidden="true">⌖</span>
-              <span class="field-copy">
-                <span class="field-label">Mau tinggal di mana?</span>
-                <input id="area-search" name="area" type="search" placeholder="Kota, kampus, atau area" />
-              </span>
-            </label>
-            <span class="search-divider" aria-hidden="true"></span>
-            <label class="search-field price-field" for="price-filter">
-              <span class="field-icon" aria-hidden="true">Rp</span>
-              <span class="field-copy">
-                <span class="field-label">Budget per bulan</span>
-                <select id="price-filter" name="price">
-                  <option value="all">Semua harga</option>
-                  <option value="1500000">Di bawah Rp1,5 jt</option>
-                  <option value="2500000">Di bawah Rp2,5 jt</option>
-                  <option value="4000000">Di bawah Rp4 jt</option>
-                </select>
-              </span>
-            </label>
-            <button class="button search-button" type="submit">
-              <span class="search-glass" aria-hidden="true"></span>
-              <span class="search-button-label">Cari Kost</span>
-            </button>
-          </form>
-
-          <div class="hero-proof">
-            <div class="avatar-stack" aria-hidden="true">
-              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=72&h=72&q=80" alt="" />
-              <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=72&h=72&q=80" alt="" />
-              <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=72&h=72&q=80" alt="" />
-            </div>
-            <p><strong>8.000+ penghuni</strong><br />sudah menemukan rumah keduanya</p>
-            <span class="proof-rating"><span aria-hidden="true">★</span> 4.9</span>
-          </div>
-        </div>
-        <div class="hero-note" aria-hidden="true">
-          <span class="note-icon">✳</span>
-          <span><strong>Senangnya pulang</strong><br />dimulai dari sini.</span>
-        </div>
-      </section>
-
-      <section class="amenities page-shell" id="tentang" aria-label="Keunggulan Nestara">
-        <span class="amenities-heading">Nyaman dari hari pertama</span>
-        <div class="amenity"><span class="amenity-icon wifi-icon" aria-hidden="true">⌁</span> Wi-Fi kencang</div>
-        <div class="amenity"><span class="amenity-icon" aria-hidden="true">⌂</span> Kamar furnished</div>
-        <div class="amenity"><span class="amenity-icon shield-icon" aria-hidden="true">✓</span> Kost terverifikasi</div>
-        <div class="amenity"><span class="amenity-icon" aria-hidden="true">◷</span> Booking fleksibel</div>
-      </section>
-
-      <section class="popular-section page-shell" id="kost-populer">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Pilihan tempat tinggal</p>
-            <h2>Kost populer <span>dekat kamu</span></h2>
-            <p class="section-subtitle" id="result-summary">Temukan ruang nyaman untuk memulai harimu.</p>
-          </div>
-          <div class="carousel-controls">
-            <a class="text-link" href="#kost-populer">Lihat semua <span aria-hidden="true">↗</span></a>
-            <button class="round-control prev-button" type="button" aria-label="Kost sebelumnya">‹</button>
-            <button class="round-control next-button" type="button" aria-label="Kost berikutnya">›</button>
-          </div>
-        </div>
-
-        <div class="listing-grid" id="listing-grid">
-          <article class="listing-card" data-area="bandung dago itb" data-price="1350000">
-            <div class="listing-image">
-              <a href="#promo" class="listing-photo" aria-label="Lihat Kost Arunika Dago">
-                <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=720&h=480&q=85" alt="Kamar kost modern dengan jendela besar dan dekorasi hangat" />
-                <span class="image-tag">Pilihan Nestara</span>
-              </a>
-              <button class="favorite-button" type="button" aria-label="Simpan Kost Arunika Dago" aria-pressed="false">♡</button>
-            </div>
-            <div class="listing-info">
-              <div class="listing-title-row"><h3>Kost Arunika Dago</h3><span class="rating"><span aria-hidden="true">★</span> 4.9</span></div>
-              <p class="listing-location"><span aria-hidden="true">⌖</span> Dago, Bandung · 5 menit ke ITB</p>
-              <div class="listing-features"><span>AC</span><span>Wi-Fi</span><span>KM dalam</span></div>
-              <p class="listing-price"><strong>Rp1.350.000</strong> <span>/ bulan</span></p>
-            </div>
-          </article>
-
-          <article class="listing-card" data-area="jakarta selatan blok m kemang" data-price="2250000">
-            <div class="listing-image">
-              <a href="#promo" class="listing-photo" aria-label="Lihat Rukita Senopati">
-                <img src="https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=720&h=480&q=85" alt="Interior kamar kos yang terang dengan tempat tidur nyaman" />
-                <span class="image-tag image-tag-light">Kamar tersisa 2</span>
-              </a>
-              <button class="favorite-button" type="button" aria-label="Simpan Rukita Senopati" aria-pressed="false">♡</button>
-            </div>
-            <div class="listing-info">
-              <div class="listing-title-row"><h3>Rukita Senopati</h3><span class="rating"><span aria-hidden="true">★</span> 4.8</span></div>
-              <p class="listing-location"><span aria-hidden="true">⌖</span> Blok M, Jakarta Selatan</p>
-              <div class="listing-features"><span>Fully furnished</span><span>Cleaning</span></div>
-              <p class="listing-price"><strong>Rp2.250.000</strong> <span>/ bulan</span></p>
-            </div>
-          </article>
-
-          <article class="listing-card" data-area="yogyakarta jogja gejayan ugm" data-price="1100000">
-            <div class="listing-image">
-              <a href="#promo" class="listing-photo" aria-label="Lihat Kost Taman Sora">
-                <img src="https://images.unsplash.com/photo-1617104678098-de229db51175?auto=format&fit=crop&w=720&h=480&q=85" alt="Kamar kost minimalis bernuansa kayu dengan pencahayaan alami" />
-                <span class="image-tag">Favorit mahasiswa</span>
-              </a>
-              <button class="favorite-button" type="button" aria-label="Simpan Kost Taman Sora" aria-pressed="false">♡</button>
-            </div>
-            <div class="listing-info">
-              <div class="listing-title-row"><h3>Kost Taman Sora</h3><span class="rating"><span aria-hidden="true">★</span> 4.9</span></div>
-              <p class="listing-location"><span aria-hidden="true">⌖</span> Gejayan, Yogyakarta · dekat UGM</p>
-              <div class="listing-features"><span>Ruang bersama</span><span>Wi-Fi</span></div>
-              <p class="listing-price"><strong>Rp1.100.000</strong> <span>/ bulan</span></p>
-            </div>
-          </article>
-
-          <article class="listing-card" data-area="surabaya rungkut its" data-price="1750000">
-            <div class="listing-image">
-              <a href="#promo" class="listing-photo" aria-label="Lihat Kost Pagi House">
-                <img src="https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=720&h=480&q=85" alt="Kamar dengan tempat tidur dan meja kerja yang nyaman" />
-                <span class="image-tag">Terverifikasi</span>
-              </a>
-              <button class="favorite-button" type="button" aria-label="Simpan Kost Pagi House" aria-pressed="false">♡</button>
-            </div>
-            <div class="listing-info">
-              <div class="listing-title-row"><h3>Kost Pagi House</h3><span class="rating"><span aria-hidden="true">★</span> 4.7</span></div>
-              <p class="listing-location"><span aria-hidden="true">⌖</span> Rungkut, Surabaya · dekat ITS</p>
-              <div class="listing-features"><span>AC</span><span>Dapur bersama</span></div>
-              <p class="listing-price"><strong>Rp1.750.000</strong> <span>/ bulan</span></p>
-            </div>
-          </article>
-        </div>
-        <p class="empty-state" id="empty-state" hidden>Kost belum ditemukan. Coba kata kunci atau budget lain, ya.</p>
-      </section>
-
-      <section class="how-section page-shell" id="cara-kerja">
-        <div class="how-intro">
-          <p class="eyebrow">Gampang, kok</p>
-          <h2>Tempat nyaman,<br /><span>tinggal beberapa langkah.</span></h2>
-          <p>Dari cari sampai pindahan, semua bisa kamu atur dari satu tempat.</p>
-          <a class="text-link" href="#kost-populer">Cari kost sekarang <span aria-hidden="true">↗</span></a>
-        </div>
-        <div class="steps-panel">
-          <article class="step-card">
-            <span class="step-number">01</span>
-            <span class="step-icon step-search" aria-hidden="true">⌕</span>
-            <h3>Cari yang cocok</h3>
-            <p>Pilih lokasi, fasilitas, dan harga yang pas buatmu.</p>
-            <span class="step-arrow" aria-hidden="true">↗</span>
-          </article>
-          <article class="step-card step-featured">
-            <span class="step-number">02</span>
-            <span class="step-icon" aria-hidden="true">▧</span>
-            <h3>Lihat detailnya</h3>
-            <p>Foto asli, harga transparan, dan info lengkap sebelum booking.</p>
-            <span class="step-arrow" aria-hidden="true">↗</span>
-          </article>
-          <article class="step-card">
-            <span class="step-number">03</span>
-            <span class="step-icon step-key" aria-hidden="true">⌑</span>
-            <h3>Booking, lalu pindah</h3>
-            <p>Amankan kamar idamanmu. Gampang dan nggak ribet.</p>
-            <span class="step-arrow" aria-hidden="true">↗</span>
-          </article>
-        </div>
-      </section>
-
-      <section class="promo-section page-shell" id="promo">
-        <div class="promo-image">
-          <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&h=900&q=85" alt="Kamar nyaman dengan cahaya matahari pagi masuk dari jendela" />
-          <span class="promo-sticker"><span>rumah itu</span><strong>rasa.</strong></span>
-        </div>
-        <div class="promo-copy">
-          <p class="eyebrow">Mulai babak barumu</p>
-          <h2>Ruang untuk<br /><em>tumbuh</em> dan jadi<br />dirimu sendiri.</h2>
-          <p class="promo-description">Nggak sekadar tempat tidur. Temukan kost yang mendukung cerita, mimpi, dan hari-hari terbaikmu.</p>
-          <a class="button promo-button" href="#kost-populer">Temukan kost impian <span aria-hidden="true">↗</span></a>
-          <div class="promo-footnote"><span>✳</span> Pilihan nyaman untuk setiap cerita.</div>
-        </div>
-      </section>
-
-      <section class="page-shell admin-section" id="kelola">
-        <h2>Kelola Kost</h2>
-        <p class="section-subtitle" id="admin-pesan">Tambah kamar, daftarkan penghuni, lalu atur penyewaan.</p>
-
-        <form class="admin-form" data-url="/api/kamar" data-sukses="Kamar berhasil ditambahkan.">
-          <h3>Tambah kamar</h3>
-          <input name="nomor_kamar" placeholder="Nomor kamar (A1)" required />
-          <input name="tipe" placeholder="Tipe (Standar/AC)" required />
-          <input name="harga_sewa" type="number" placeholder="Harga sewa" required />
-          <button class="button button-dark" type="submit">Simpan</button>
-        </form>
-
-        <form class="admin-form" data-url="/api/penghuni" data-sukses="Penghuni berhasil didaftarkan.">
-          <h3>Daftarkan penghuni</h3>
-          <input name="nama" placeholder="Nama" required />
-          <input name="no_telpon" placeholder="081234567890" required />
-          <button class="button button-dark" type="submit">Daftarkan</button>
-        </form>
-
-        <form class="admin-form" data-url="/api/sewa" data-sukses="Penyewaan berhasil.">
-          <h3>Sewa kamar</h3>
-          <input name="id_penghuni" placeholder="ID penghuni (P001)" required />
-          <input name="nomor_kamar" placeholder="Nomor kamar" required />
-          <input name="tanggal_masuk" type="date" required />
-          <button class="button button-dark" type="submit">Sewa</button>
-        </form>
-
-        <form class="admin-form" data-url="/api/sewa/akhiri" data-sukses="Sewa berhasil diakhiri.">
-          <h3>Akhiri sewa</h3>
-          <input name="id_penghuni" placeholder="ID penghuni" required />
-          <input name="tanggal_keluar" type="date" required />
-          <button class="button button-dark" type="submit">Akhiri</button>
-        </form>
-
-        <h3>Daftar kamar</h3>
-        <div class="listing-grid" id="daftar-kamar"></div>
-
-        <h3>Daftar penghuni</h3>
-        <ul id="daftar-penghuni"></ul>
-
-        <h3>Laporan penyewaan</h3>
-        <table id="tabel-laporan">
-          <thead><tr><th>Penghuni</th><th>Kamar</th><th>Masuk</th><th>Keluar</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </section>
-    </main>
-
-    <footer class="site-footer page-shell">
-      <a class="brand" href="#" aria-label="Nestara, kembali ke atas">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none"><path d="M5 14.3 16 5l11 9.3v12.2a.5.5 0 0 1-.5.5H5.5a.5.5 0 0 1-.5-.5V14.3Z" fill="currentColor" /><path d="M12.2 27V17h7.6v10" stroke="white" stroke-width="2" stroke-linejoin="round" /><path d="m3.8 15.2 12.2-10 12.2 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </span>
-        <span>nestara<span class="brand-dot">.</span></span>
-      </a>
-      <p>Ruang nyaman untuk cerita barumu.</p>
-      <span class="copyright">© 2025 Nestara. Dibuat untuk merasa di rumah.</span>
-    </footer>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manajemen Kost</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/script.js') }}"></script>
+</head>
+<body>
+<header><strong>Manajemen Kost</strong><nav><a href="#kamar">Kamar</a><a href="#penghuni">Penghuni</a><a href="#sewa">Penyewaan</a><a href="#laporan">Laporan</a></nav></header>
+<main>
+  <h1>Dashboard Kost</h1><p class="muted">Data kamar, penghuni, dan penyewaan tersimpan di MySQL.</p>
+  {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
+  <div role="status" class="pesan {{ kategori }}">{{ pesan }}</div>
+  {% endfor %}
+  <!-- [KONSOLIDASI DATA] Menampilkan hasil method ringkasan() dari model. -->
+  <div class="statistik">{% for label, nilai in kost.ringkasan().items() %}<div><span>{{ label }}</span><strong>{{ nilai }}</strong></div>{% endfor %}</div>
+  <section id="kamar"><h2>Data kamar</h2>
+    <!-- Form hanya mengirim input; aturan bisnis ada pada backend. -->
+    <form action="{{ url_for('tambah_kamar') }}" method="post">
+      <label>Nomor kamar<input name="nomor" required placeholder="A01"></label>
+      <label>Tipe kamar<input name="tipe" required placeholder="AC / Non AC"></label>
+      <label>Harga sewa (Rp)<input name="harga" type="number" min="1" required></label>
+      <button>Tambah kamar</button>
+    </form>
+    <div class="tabel"><table><thead><tr><th>Nomor</th><th>Tipe</th><th>Harga</th><th>Status</th></tr></thead><tbody>
+    {% for k in kost.kamar %}<tr><td>{{ k.nomor_kamar }}</td><td>{{ k.tipe }}</td><td>Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}</td><td>{{ k.status }}</td></tr>{% else %}<tr><td colspan="4">Belum ada kamar.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section id="penghuni"><h2>Data penghuni</h2>
+    <form action="{{ url_for('daftar_penghuni') }}" method="post">
+      <label>Nama<input name="nama" required></label><label>Nomor telepon<input name="telepon" type="tel" required placeholder="081234567890"></label><button>Daftarkan penghuni</button>
+    </form>
+    <div class="tabel"><table><thead><tr><th>ID</th><th>Nama</th><th>Telepon</th><th>Status</th></tr></thead><tbody>
+    {% for p in kost.penghuni %}<tr><td>{{ p.id_penghuni }}</td><td>{{ p.nama }}</td><td>{{ p.no_telpon }}</td><td>{{ 'Menyewa' if p.penyewaan_aktif else 'Belum menyewa' }}</td></tr>{% else %}<tr><td colspan="4">Belum ada penghuni.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section id="sewa"><h2>Penyewaan kamar</h2>
+    <form action="{{ url_for('sewa') }}" method="post">
+      <label>Penghuni<select name="identitas" required><option value="">Pilih penghuni</option>{% for p in kost.penghuni if not p.penyewaan_aktif %}<option value="{{ p.id_penghuni }}">{{ p.id_penghuni }} – {{ p.nama }}</option>{% endfor %}</select></label>
+      <label>Kamar<select name="nomor" required><option value="">Pilih kamar</option>{% for k in kost.kamar if k.tersedia() %}<option>{{ k.nomor_kamar }}</option>{% endfor %}</select></label>
+      <label>Tanggal masuk<input type="date" name="tanggal" required></label><button>Mulai sewa</button>
+    </form>
+    <h3>Akhiri sewa</h3>
+    <form id="form-akhir" action="{{ url_for('akhiri') }}" method="post">
+      <label>Kamar aktif<select name="nomor" required><option value="">Pilih kamar</option>{% for s in kost.penyewaan if s.aktif %}<option value="{{ s.kamar.nomor_kamar }}" data-masuk="{{ s.tanggal_masuk }}">{{ s.kamar.nomor_kamar }} – {{ s.penghuni.nama }}</option>{% endfor %}</select></label>
+      <label>Tanggal keluar<input type="date" name="tanggal" required></label><button class="sekunder">Akhiri sewa</button>
+    </form>
+  </section>
+  <section id="laporan"><h2>Laporan penyewaan</h2><div class="aksi"><a href="{{ url_for('index', laporan='detail', _anchor='laporan') }}">Detail</a><a href="{{ url_for('index', laporan='ringkas', _anchor='laporan') }}">Ringkas</a></div><pre>{{ laporan }}</pre></section>
+</main>
+</body>
 </html>
