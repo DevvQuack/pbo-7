@@ -2,8 +2,6 @@ from abc import ABC, abstractmethod
 
 # ABSTRAKSI
 class LaporanPenyewaan(ABC):
-    """Kontrak: menerima koleksi transaksi dan menghasilkan teks laporan."""
-
     # ABSTRACT METHOD. Subclass konkret wajib mengimplementasikan buat()
     @abstractmethod
     def buat(self, transaksi) -> str:
