@@ -1527,6 +1527,189 @@ p {
   }
 }
 
+/* ===== Kelola Kost (panel admin) ===== */
+.admin-section {
+  margin-top: 84px;
+  margin-bottom: 76px;
+  padding: 42px 44px;
+  border-radius: 23px;
+  background: var(--soft);
+}
+
+.admin-section > h2,
+.admin-section .section-heading h2 {
+  margin-bottom: 7px;
+  font-family: var(--font-display);
+  font-size: clamp(23px, 2.6vw, 31px);
+  font-weight: 800;
+  letter-spacing: -1.4px;
+}
+
+.admin-section > p {
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Kalau 4 form dibungkus <div class="forms-grid">, otomatis jadi 2 kolom */
+.forms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.admin-form {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--paper);
+}
+
+/* Kalau form berdiri sendiri (tanpa pembungkus), jarak antar form */
+.admin-section > .admin-form {
+  margin-bottom: 18px;
+}
+
+.admin-form h3 {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+
+.admin-form label {
+  display: grid;
+  gap: 5px;
+  color: #52636a;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-form input,
+.admin-form select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 400;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-form input::placeholder {
+  color: #9aa5aa;
+}
+
+.admin-form input:focus,
+.admin-form select:focus {
+  outline: 0;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--pale-blue);
+}
+
+.admin-form button[type="submit"],
+.admin-form button:not([type]) {
+  min-height: 42px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 22px;
+  color: #fff;
+  background: var(--blue);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.admin-form button:hover {
+  background: var(--blue-dark);
+  transform: translateY(-2px);
+}
+
+/* Daftar kamar & penghuni */
+.admin-section ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-section li {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: #52636a;
+  background: var(--paper);
+  font-size: 12px;
+}
+
+/* Tabel laporan */
+#tabel-laporan {
+  width: 100%;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--paper);
+  font-size: 12px;
+}
+
+#tabel-laporan th,
+#tabel-laporan td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+#tabel-laporan th {
+  color: #52636a;
+  background: var(--pale-blue);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+#tabel-laporan tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .admin-section {
+    padding: 35px;
+  }
+
+  #tabel-laporan {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .admin-section {
+    margin-top: 54px;
+    margin-bottom: 44px;
+    padding: 27px 19px;
+    border-radius: 18px;
+  }
+
+  .forms-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
