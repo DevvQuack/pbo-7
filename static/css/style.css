@@ -124,11 +124,12 @@
     font-weight: 600;
   }
   
-  input,
+ input,
   select,
   button {
     font: inherit;
-    padding: 10px;
+    padding: 0 10px;
+    height: 42px;
     border: 1px solid #c9d2df;
     border-radius: 7px;
     min-width: 0;
@@ -212,9 +213,9 @@
     }
   }
 
-/* Tombol sejajar dengan kolom input (tinggi teks label 21px + jarak 6px). */
+/* Tombol sejajar dengan kolom input (tinggi baris label + jarak 6px). */
 form > button {
-  margin-top: 27px;
+  margin-top: calc(1.5em + 6px);
 }
 
 /* ===== Penanda wajib & petunjuk ===== */
