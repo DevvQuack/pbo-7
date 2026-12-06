@@ -1,88 +1,170 @@
+<!doctype html>
 <!-- Materi: view HTML/Jinja2, pemisahan tanggung jawab (SRP arsitektur).
      Mengakses objek domain dan ringkasan; bukan deklarasi class Python. -->
-<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manajemen Kost</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/script.js') }}"></script>
 </head>
 <body>
-<header>
-  <strong>Manajemen Kost</strong>
-  <nav>
-    <a href="#kamar">Kamar</a>
-    <a href="#penghuni">Penghuni</a>
-    <a href="#sewa">Penyewaan</a>
-    <a href="#laporan">Laporan</a>
-  </nav>
-</header>
-<main>
-  <h1>Dashboard Kost</h1><p class="muted">Data kamar, penghuni, dan penyewaan tersimpan di MySQL.</p>
-  {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
-  <div role="status" class="pesan {{ kategori }}">{{ pesan }}</div>
-  {% endfor %}
-  <!-- [KONSOLIDASI DATA] Menampilkan hasil method ringkasan() dari model. -->
-  <div class="statistik">{% for label, nilai in kost.ringkasan().items() %}<div>
-    <span>{{ label }}</span>
-    <strong>{{ nilai }}</strong>
-  </div>{% endfor %}</div>
-  <section id="kamar"><h2>Data kamar</h2>
-    <!-- Form hanya mengirim input; aturan bisnis ada pada backend. -->
-    <form action="{{ url_for('tambah_kamar') }}" method="post">
-      <label>Nomor kamar<input name="nomor" required placeholder="A01"></label>
-      <label>Tipe kamar<select name="tipe" required>
-          <option value="" disabled selected>Pilih tipe</option>
-          <option value="AC">AC</option>
-          <option value="Non AC">Non AC</option>
-        </select></label>
-      <label>Harga sewa (Rp)<input name="harga" type="number" min="1" required></label>
-      <button>Tambah kamar</button>
-    </form>
-    <div class="tabel"><table><thead><tr><th>Nomor</th><th>Tipe</th><th>Harga</th><th>Status</th></tr></thead><tbody>
-    {% for k in kost.kamar %}<tr><td>{{ k.nomor_kamar }}</td><td>{{ k.tipe }}</td><td>Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}</td><td>{{ k.status }}</td></tr>{% else %}<tr><td colspan="4">Belum ada kamar.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-</div>
-  </section>
-  <section id="penghuni"><h2>Data penghuni</h2>
-    <form action="{{ url_for('daftar_penghuni') }}" method="post">
-      <label>Nama<input name="nama" required></label>
-      <label>Nomor telepon<input name="telepon" type="tel" required placeholder="081234567890"></label>
-      <button>Daftarkan penghuni</button>
-    </form>
-    <div class="tabel">
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Nama</th>
-            <th>Telepon</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-    <tbody>
-    {% for p in kost.penghuni %}<tr><td>{{ p.id_penghuni }}</td><td>{{ p.nama }}</td><td>{{ p.no_telpon }}</td><td>{{ 'Menyewa' if p.penyewaan_aktif else 'Belum menyewa' }}</td></tr>{% else %}<tr><td colspan="4">Belum ada penghuni.</td></tr>{% endfor %}
-    </tbody>
-  </table>
-</div>
-  </section>
-  <section id="sewa"><h2>Penyewaan kamar</h2>
-    <form action="{{ url_for('sewa') }}" method="post">
-      <label>Penghuni<select name="identitas" required>
-        <option value="">Pilih penghuni</option>{% for p in kost.penghuni if not p.penyewaan_aktif %}<option value="{{ p.id_penghuni }}">{{ p.id_penghuni }} – {{ p.nama }}</option>{% endfor %}</select></label>
-      <label>Kamar<select name="nomor" required><option value="">Pilih kamar</option>{% for k in kost.kamar if k.tersedia() %}<option>{{ k.nomor_kamar }}</option>{% endfor %}</select></label>
-      <label>Tanggal masuk<input type="date" name="tanggal" required></label><button>Mulai sewa</button>
-    </form>
-    <h3>Akhiri sewa</h3>
-    <form id="form-akhir" action="{{ url_for('akhiri') }}" method="post">
-      <label>Kamar aktif<select name="nomor" required><option value="">Pilih kamar</option>{% for s in kost.penyewaan if s.aktif %}<option value="{{ s.kamar.nomor_kamar }}" data-masuk="{{ s.tanggal_masuk }}">{{ s.kamar.nomor_kamar }} – {{ s.penghuni.nama }}</option>{% endfor %}</select></label>
-      <label>Tanggal keluar<input type="date" name="tanggal" required></label><button class="sekunder">Akhiri sewa</button>
-    </form>
-  </section>
-  <section id="laporan"><h2>Laporan penyewaan</h2><div class="aksi"><a href="{{ url_for('index', laporan='detail', _anchor='laporan') }}">Detail</a><a href="{{ url_for('index', laporan='ringkas', _anchor='laporan') }}">Ringkas</a></div><pre>{{ laporan }}</pre></section>
-</main>
+  <header>
+    <strong>Manajemen Kost</strong>
+    <nav>
+      <a href="#kamar">Kamar</a>
+      <a href="#penghuni">Penghuni</a>
+      <a href="#sewa">Penyewaan</a>
+      <a href="#laporan">Laporan</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Dashboard Kost</h1>
+    <p class="muted">Data kamar, penghuni, dan penyewaan tersimpan di MySQL.</p>
+
+    {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
+    <div role="status" class="pesan {{ kategori }}">{{ pesan }}</div>
+    {% endfor %}
+
+    <!-- [KONSOLIDASI DATA] Menampilkan hasil method ringkasan() dari model. -->
+    <div class="statistik">
+      {% for label, nilai in kost.ringkasan().items() %}
+      <div><span>{{ label }}</span><strong>{{ nilai }}</strong></div>
+      {% endfor %}
+    </div>
+
+    <!-- ========== Kamar ========== -->
+    <section id="kamar">
+      <h2>Data kamar</h2>
+      <!-- Form hanya mengirim input; aturan bisnis ada pada backend. -->
+      <form action="{{ url_for('tambah_kamar') }}" method="post">
+        <label>Nomor kamar
+          <input name="nomor" required placeholder="A01">
+        </label>
+        <label>Tipe kamar
+          <select name="tipe" required>
+            <option value="" disabled selected>Pilih tipe</option>
+            <option value="AC">AC</option>
+            <option value="Non AC">Non AC</option>
+          </select>
+        </label>
+        <label>Harga sewa (Rp)
+          <input name="harga" type="number" min="1" required>
+        </label>
+        <button>Tambah kamar</button>
+      </form>
+
+      <div class="tabel">
+        <table>
+          <thead>
+            <tr><th>Nomor</th><th>Tipe</th><th>Harga</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for k in kost.kamar %}
+            <tr>
+              <td>{{ k.nomor_kamar }}</td>
+              <td>{{ k.tipe }}</td>
+              <td>Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}</td>
+              <td>{{ k.status }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">Belum ada kamar.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== Penghuni ========== -->
+    <section id="penghuni">
+      <h2>Data penghuni</h2>
+      <form action="{{ url_for('daftar_penghuni') }}" method="post">
+        <label>Nama
+          <input name="nama" required>
+        </label>
+        <label>Nomor telepon
+          <input name="telepon" type="tel" required placeholder="081234567890">
+        </label>
+        <button>Daftarkan penghuni</button>
+      </form>
+
+      <div class="tabel">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Nama</th><th>Telepon</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for p in kost.penghuni %}
+            <tr>
+              <td>{{ p.id_penghuni }}</td>
+              <td>{{ p.nama }}</td>
+              <td>{{ p.no_telpon }}</td>
+              <td>{{ 'Menyewa' if p.penyewaan_aktif else 'Belum menyewa' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">Belum ada penghuni.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== Penyewaan ========== -->
+    <section id="sewa">
+      <h2>Penyewaan kamar</h2>
+      <form action="{{ url_for('sewa') }}" method="post">
+        <label>Penghuni
+          <select name="identitas" required>
+            <option value="">Pilih penghuni</option>
+            {% for p in kost.penghuni if not p.penyewaan_aktif %}
+            <option value="{{ p.id_penghuni }}">{{ p.id_penghuni }} – {{ p.nama }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Kamar
+          <select name="nomor" required>
+            <option value="">Pilih kamar</option>
+            {% for k in kost.kamar if k.tersedia() %}
+            <option>{{ k.nomor_kamar }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Tanggal masuk
+          <input type="date" name="tanggal" required>
+        </label>
+        <button>Mulai sewa</button>
+      </form>
+
+      <h3>Akhiri sewa</h3>
+      <form id="form-akhir" action="{{ url_for('akhiri') }}" method="post">
+        <label>Kamar aktif
+          <select name="nomor" required>
+            <option value="">Pilih kamar</option>
+            {% for s in kost.penyewaan if s.aktif %}
+            <option value="{{ s.kamar.nomor_kamar }}" data-masuk="{{ s.tanggal_masuk }}">
+              {{ s.kamar.nomor_kamar }} – {{ s.penghuni.nama }}
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Tanggal keluar
+          <input type="date" name="tanggal" required>
+        </label>
+        <button class="sekunder">Akhiri sewa</button>
+      </form>
+    </section>
+
+    <!-- ========== Laporan ========== -->
+    <section id="laporan">
+      <h2>Laporan penyewaan</h2>
+      <div class="aksi">
+        <a href="{{ url_for('index', laporan='detail', _anchor='laporan') }}">Detail</a>
+        <a href="{{ url_for('index', laporan='ringkas', _anchor='laporan') }}">Ringkas</a>
+      </div>
+      <pre>{{ laporan }}</pre>
+    </section>
+  </main>
 </body>
 </html>
