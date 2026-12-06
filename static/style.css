@@ -13,6 +13,9 @@ body {
 }
 
 header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   background: #182e47;
   color: white;
   padding: 18px max(24px, calc((100% - 1100px) / 2));
@@ -37,6 +40,14 @@ nav,
 header a {
   color: white;
   text-decoration: none;
+}
+
+header a:hover {
+  text-decoration: underline;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 main {
@@ -90,7 +101,7 @@ section {
 
 section {
   margin: 18px 0;
-  scroll-margin: 20px;
+  scroll-margin-top: 80px;
 }
 
 form {
@@ -120,12 +131,24 @@ button {
   min-width: 0;
 }
 
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #225d9b;
+  outline-offset: 2px;
+}
+
 button {
   background: #225d9b;
   color: white;
   border-color: #225d9b;
   cursor: pointer;
   font-weight: 600;
+}
+
+button:hover {
+  filter: brightness(1.1);
 }
 
 button.sekunder {
@@ -151,6 +174,15 @@ th {
 
 th {
   background: #f4f6fa;
+}
+
+.angka {
+  text-align: right;
+}
+
+.kosong {
+  color: #58677b;
+  text-align: center;
 }
 
 .pesan {
@@ -179,6 +211,7 @@ pre {
   padding: 16px;
   border-radius: 8px;
   font: inherit;
+  overflow-x: auto;
 }
 
 @media (max-width: 600px) {
@@ -192,6 +225,7 @@ pre {
   }
 
   header {
+    position: static;
     padding: 16px;
   }
 }

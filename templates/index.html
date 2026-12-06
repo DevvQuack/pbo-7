@@ -12,7 +12,7 @@
 <body>
   <header>
     <strong>Manajemen Kost</strong>
-    <nav>
+    <nav aria-label="Navigasi utama">
       <a href="#kamar">Kamar</a>
       <a href="#penghuni">Penghuni</a>
       <a href="#sewa">Penyewaan</a>
@@ -25,7 +25,7 @@
     <p class="muted">Data kamar, penghuni, dan penyewaan tersimpan di MySQL.</p>
 
     {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
-    <div role="status" class="pesan {{ kategori }}">{{ pesan }}</div>
+    <div role="{{ 'alert' if kategori == 'gagal' else 'status' }}" class="pesan {{ kategori }}">{{ pesan }}</div>
     {% endfor %}
 
     <!-- [KONSOLIDASI DATA] Menampilkan hasil method ringkasan() dari model. -->
@@ -53,24 +53,24 @@
         <label>Harga sewa (Rp)
           <input name="harga" type="number" min="1" required>
         </label>
-        <button>Tambah kamar</button>
+        <button type="submit">Tambah kamar</button>
       </form>
 
       <div class="tabel">
         <table>
           <thead>
-            <tr><th>Nomor</th><th>Tipe</th><th>Harga</th><th>Status</th></tr>
+            <tr><th scope="col">Nomor</th><th scope="col">Tipe</th><th scope="col" class="angka">Harga</th><th scope="col">Status</th></tr>
           </thead>
           <tbody>
             {% for k in kost.kamar %}
             <tr>
               <td>{{ k.nomor_kamar }}</td>
               <td>{{ k.tipe }}</td>
-              <td>Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}</td>
+              <td class="angka">Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}</td>
               <td>{{ k.status }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="4">Belum ada kamar.</td></tr>
+            <tr><td colspan="4" class="kosong">Belum ada kamar.</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -87,13 +87,13 @@
         <label>Nomor telepon
           <input name="telepon" type="tel" required placeholder="081234567890">
         </label>
-        <button>Daftarkan penghuni</button>
+        <button type="submit">Daftarkan penghuni</button>
       </form>
 
       <div class="tabel">
         <table>
           <thead>
-            <tr><th>ID</th><th>Nama</th><th>Telepon</th><th>Status</th></tr>
+            <tr><th scope="col">ID</th><th scope="col">Nama</th><th scope="col">Telepon</th><th scope="col">Status</th></tr>
           </thead>
           <tbody>
             {% for p in kost.penghuni %}
@@ -104,7 +104,7 @@
               <td>{{ 'Menyewa' if p.penyewaan_aktif else 'Belum menyewa' }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="4">Belum ada penghuni.</td></tr>
+            <tr><td colspan="4" class="kosong">Belum ada penghuni.</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -117,7 +117,7 @@
       <form action="{{ url_for('sewa') }}" method="post">
         <label>Penghuni
           <select name="identitas" required>
-            <option value="">Pilih penghuni</option>
+            <option value="" disabled selected>Pilih penghuni</option>
             {% for p in kost.penghuni if not p.penyewaan_aktif %}
             <option value="{{ p.id_penghuni }}">{{ p.id_penghuni }} – {{ p.nama }}</option>
             {% endfor %}
@@ -125,23 +125,23 @@
         </label>
         <label>Kamar
           <select name="nomor" required>
-            <option value="">Pilih kamar</option>
+            <option value="" disabled selected>Pilih kamar</option>
             {% for k in kost.kamar if k.tersedia() %}
-            <option>{{ k.nomor_kamar }}</option>
+            <option value="{{ k.nomor_kamar }}">{{ k.nomor_kamar }}</option>
             {% endfor %}
           </select>
         </label>
         <label>Tanggal masuk
-          <input type="date" name="tanggal" required>
+          <input name="tanggal" type="date" required>
         </label>
-        <button>Mulai sewa</button>
+        <button type="submit">Mulai sewa</button>
       </form>
 
       <h3>Akhiri sewa</h3>
       <form id="form-akhir" action="{{ url_for('akhiri') }}" method="post">
         <label>Kamar aktif
           <select name="nomor" required>
-            <option value="">Pilih kamar</option>
+            <option value="" disabled selected>Pilih kamar</option>
             {% for s in kost.penyewaan if s.aktif %}
             <option value="{{ s.kamar.nomor_kamar }}" data-masuk="{{ s.tanggal_masuk }}">
               {{ s.kamar.nomor_kamar }} – {{ s.penghuni.nama }}
@@ -150,9 +150,9 @@
           </select>
         </label>
         <label>Tanggal keluar
-          <input type="date" name="tanggal" required>
+          <input name="tanggal" type="date" required>
         </label>
-        <button class="sekunder">Akhiri sewa</button>
+        <button type="submit" class="sekunder">Akhiri sewa</button>
       </form>
     </section>
 
@@ -163,7 +163,7 @@
         <a href="{{ url_for('index', laporan='detail', _anchor='laporan') }}">Detail</a>
         <a href="{{ url_for('index', laporan='ringkas', _anchor='laporan') }}">Ringkas</a>
       </div>
-      <pre>{{ laporan }}</pre>
+      <pre aria-label="Hasil laporan">{{ laporan }}</pre>
     </section>
   </main>
 </body>
