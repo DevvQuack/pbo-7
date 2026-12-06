@@ -1,0 +1,246 @@
+ /* Materi: CSS deklaratif, pemisahan tanggung jawab tampilan (SRP arsitektur).
+     CSS class selector bukan class OOP. */
+  
+  /* ===== Dasar ===== */
+  * {
+    box-sizing: border-box;
+  }
+  
+  body {
+    margin: 0;
+    background: #f4f6fa;
+    color: #172334;
+    font: 15px/1.5 system-ui, sans-serif;
+  }
+  
+  /* ===== Header ===== */
+  header {
+    background: #182e47;
+    color: white;
+    padding: 18px max(24px, calc((100% - 1100px) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  
+  header strong {
+    font-size: 20px;
+  }
+  
+  header a {
+    color: white;
+    text-decoration: none;
+  }
+  
+  /* ===== Layout utama ===== */
+  main {
+    max-width: 1148px;
+    margin: auto;
+    padding: 24px;
+  }
+  
+  section {
+    background: white;
+    border: 1px solid #e1e7ef;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 18px 0;
+    scroll-margin: 20px;
+  }
+  
+  /* ===== Tipografi ===== */
+  h1 {
+    margin: 0;
+    font-size: 30px;
+  }
+  
+  h2 {
+    margin-top: 0;
+    font-size: 20px;
+  }
+  
+  h3 {
+    font-size: 16px;
+  }
+  
+  .muted {
+    color: #58677b;
+  }
+  
+  /* ===== Navigasi & aksi ===== */
+  nav,
+  .aksi {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  
+  .aksi a {
+    color: #225d9b;
+  }
+  
+  /* ===== Statistik ===== */
+  .statistik {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 12px;
+    margin: 24px 0;
+  }
+  
+  .statistik div {
+    background: white;
+    border: 1px solid #e1e7ef;
+    border-radius: 12px;
+    padding: 20px;
+  }
+  
+  .statistik strong {
+    display: block;
+    font-size: 28px;
+  }
+  
+  .statistik span {
+    color: #58677b;
+    font-size: 13px;
+  }
+  
+  /* ===== Form ===== */
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 150px;
+    font-weight: 600;
+  }
+  
+  input,
+  select,
+  button {
+    font: inherit;
+    padding: 10px;
+    border: 1px solid #c9d2df;
+    border-radius: 7px;
+    min-width: 0;
+  }
+  
+  /* ===== Tombol ===== */
+  button {
+    background: #225d9b;
+    color: white;
+    border-color: #225d9b;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  
+  button.sekunder {
+    background: #795028;
+    border-color: #795028;
+  }
+  
+  /* ===== Tabel ===== */
+  .tabel {
+    overflow: auto;
+  }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  
+  td,
+  th {
+    padding: 12px;
+    border-bottom: 1px solid #e4eaf0;
+  }
+  
+  th {
+    background: #f4f6fa;
+  }
+  
+  /* ===== Pesan (status) ===== */
+  .pesan {
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px 0;
+  }
+  
+  .sukses {
+    background: #e1f3e9;
+    color: #235e3d;
+  }
+  
+  .gagal {
+    background: #fbe6e6;
+    color: #8d2424;
+  }
+  
+  /* ===== Blok kode ===== */
+  pre {
+    white-space: pre-wrap;
+    background: #f4f6fa;
+    padding: 16px;
+    border-radius: 8px;
+    font: inherit;
+  }
+  
+  /* ===== Responsif ===== */
+  @media (max-width: 600px) {
+    main {
+      padding: 14px;
+    }
+  
+    form {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+  
+    header {
+      padding: 16px;
+    }
+  }
+
+/* Tombol sejajar dengan kolom input (tinggi teks label 21px + jarak 6px). */
+form > button {
+  margin-top: 27px;
+}
+
+/* ===== Penanda wajib & petunjuk ===== */
+.wajib {
+  color: #c0262d;
+  font-weight: 700;
+}
+
+.petunjuk {
+  font-weight: 400;
+  font-size: 12.5px;
+  color: #58677b;
+}
+
+input:user-invalid,
+select:user-invalid {
+  border-color: #c0262d;
+  background: #fff6f6;
+}
+
+.pesan.gagal {
+  border-left: 4px solid #c0262d;
+}
+
+@media (max-width: 600px) {
+  form > button {
+    margin-top: 0;
+  }
+}
