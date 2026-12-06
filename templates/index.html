@@ -33,7 +33,11 @@
     <!-- Form hanya mengirim input; aturan bisnis ada pada backend. -->
     <form action="{{ url_for('tambah_kamar') }}" method="post">
       <label>Nomor kamar<input name="nomor" required placeholder="A01"></label>
-      <label>Tipe kamar<input name="tipe" required placeholder="AC / Non AC"></label>
+      <label>Tipe kamar<select name="tipe" required>
+          <option value="" disabled selected>Pilih tipe</option>
+          <option value="AC">AC</option>
+          <option value="Non AC">Non AC</option>
+        </select></label>
       <label>Harga sewa (Rp)<input name="harga" type="number" min="1" required></label>
       <button>Tambah kamar</button>
     </form>
