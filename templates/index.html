@@ -78,17 +78,20 @@
     </section>
 
     <!-- ========== Penghuni ========== -->
-    <section id="penghuni">
       <h2>Data penghuni</h2>
-      <form action="{{ url_for('daftar_penghuni') }}" method="post">
-        <label>Nama
-          <input name="nama" required>
-        </label>
-        <label>Nomor telepon
-          <input name="telepon" type="tel" required placeholder="081234567890">
-        </label>
-        <button type="submit">Daftarkan penghuni</button>
-      </form>
+        <form action="{{ url_for('daftar_penghuni') }}" method="post">
+          <label>Nama <span class="wajib" aria-hidden="true">*</span>
+            <input name="nama" required maxlength="120" placeholder="Boboiboy" value="{{ nilai.get('nama', '') if galat.get('penghuni') }}">
+            <small class="petunjuk">Nama lengkap, maksimal 120 karakter.</small>
+          </label>
+          <label>Nomor telepon <span class="wajib" aria-hidden="true">*</span>
+            <input name="telepon" type="tel" required placeholder="081234567890" value="{{ nilai.get('telepon', '') if galat.get('penghuni') }}">
+            <small class="petunjuk">Format 081234567890 atau +6281234567890.</small>
+          </label>
+          <button>Daftarkan penghuni</button>
+        </form>
+      {{ pesan('penghuni') }}
+
 
       <div class="tabel">
         <table>
