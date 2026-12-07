@@ -47,7 +47,6 @@ class Penghuni:
         return f"{self.id_penghuni} - {self.nama} ({self.no_telpon}) [{status}]"
 
     def sewa_kamar(self, kamar: Kamar, tanggal_masuk: str | date) -> Penyewaan:
-        """Membuat transaksi antara satu penghuni dan satu kamar."""
         from .penyewaan import Penyewaan
 
         # INSTANSIASI. Membuat transaksi menggunakan objek penghuni dan kamar
@@ -65,7 +64,6 @@ class Penghuni:
 
     # ENKAPSULASI. Method internal untuk relasi transaksi
     def _pasang_penyewaan(self, transaksi: Penyewaan) -> None:
-        """Method internal yang dipakai class Penyewaan."""
         if self.__penyewaan_aktif is not None:
             raise ValueError(f"Penghuni {self.id_penghuni} masih menyewa kamar lain.")
         self.__penyewaan_aktif = transaksi
