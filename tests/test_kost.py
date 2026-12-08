@@ -1,4 +1,3 @@
-# Materi PBO: inheritance, overriding, instansiasi, polimorfisme, dependency injection.
 # Test double ini bukan bukti penuh LSP untuk commit/rollback MySQL.
 import unittest
 from contextlib import contextmanager
@@ -7,7 +6,6 @@ from models.pemilik_kost import PemilikKost
 from layanan.aplikasi import AplikasiKost
 from layanan.laporan import LaporanDetail, LaporanRingkas
 from layanan.repository import RepositoryKost, SesiMySQL, SesiKost
-
 
 # [INHERITANCE] Implementasi sesi pengganti untuk pengujian.
 class SesiUji(SesiKost):
@@ -30,7 +28,6 @@ class SesiUji(SesiKost):
     def akhiri_sewa(self, s):
         next(x for x in self.repo.sewa if x['nomor_kamar']==s.kamar.nomor_kamar and x['tanggal_keluar'] is None)['tanggal_keluar'] = s.tanggal_keluar
 
-
 # [INHERITANCE, OVERRIDING] Repository uji berbasis memori.
 class RepoUji(RepositoryKost):
     def __init__(self):
@@ -42,7 +39,6 @@ class RepoUji(RepositoryKost):
     @contextmanager
     def transaksi(self):
         yield SesiUji(self)
-
 
 # [INHERITANCE] Class uji mewarisi unittest.TestCase.
 class TestKost(unittest.TestCase):
@@ -99,6 +95,5 @@ class TestKost(unittest.TestCase):
         SesiMySQL(c).tambah_kamar(self.app.baca().kamar[0])
         self.assertIn('%s', c.sql)
         self.assertEqual(c.params, ('A01', 'AC', 800000))
-
 
 if __name__ == '__main__': unittest.main()
