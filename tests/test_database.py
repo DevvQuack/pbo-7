@@ -1,4 +1,3 @@
-# Materi PBO: instansiasi, enkapsulasi konfigurasi, dependency injection.
 # Mock memeriksa integrasi tanpa server atau paket MySQL sungguhan.
 import os
 import sys
@@ -8,7 +7,6 @@ from unittest.mock import Mock, patch
 
 from database.koneksi import Database
 from layanan.repository import RepositoryMySQL
-
 
 class TestDatabase(unittest.TestCase):
     def test_konfigurasi_dan_koneksi(self):
