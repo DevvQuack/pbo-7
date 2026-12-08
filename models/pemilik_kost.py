@@ -1,33 +1,90 @@
-from .validasi import nomor_telepon_valid, teks_wajib
+# Materi PBO: instansiasi, enkapsulasi, agregasi/asosiasi, konsolidasi data, abstraksi, SRP.
+from models.kamar import Kamar
+from models.penghuni import Penghuni
 
-class PemilikKost: # ENKAPSULASI
-    def __init__(self, id_pemilik: str, nama: str, no_telpon: str) -> None:
-        self.__id_pemilik = teks_wajib(id_pemilik, "ID pemilik").upper()
-        self.__nama = teks_wajib(nama, "Nama pemilik")
-        self.__no_telpon = nomor_telepon_valid(no_telpon)
+
+# [CLASS, SRP] Mengelola koleksi dan aturan bisnis kost.
+class PemilikKost:
+
+    def __init__(self):
+        # [ENKAPSULASI, AGREGASI] Koleksi private menyimpan referensi objek domain.
+        self.__kamar = {}
+        self.__penghuni = {}
+        self.__penyewaan = []
+
+    # [ENKAPSULASI] Tuple mencegah perubahan langsung struktur koleksi (objeknya tetap mutable).
+    @property
+    def kamar(self):
+        return tuple(self.__kamar.values())
 
     @property
-    def id_pemilik(self) -> str:
-        return self.__id_pemilik
+    def penghuni(self):
+        return tuple(self.__penghuni.values())
 
     @property
-    def nama(self) -> str:
-        return self.__nama
+    def penyewaan(self):
+        return tuple(self.__penyewaan)
 
-    @nama.setter
-    def nama(self, nilai: str) -> None:
-        self.__nama = teks_wajib(nilai, "Nama pemilik")
+    def tambah_kamar(self, nomor, tipe, harga):
+        # [INSTANSIASI] Membuat objek Kamar.
+        kamar = Kamar(nomor, tipe, int(harga))
+        if kamar.nomor_kamar in self.__kamar:
+            raise ValueError('Nomor kamar sudah terdaftar.')
+        self.__kamar[kamar.nomor_kamar] = kamar
+        return kamar
 
-    @property
-    def no_telpon(self) -> str:
-        return self.__no_telpon
+    def daftar_penghuni(self, nama, telepon):
+        nomor = max((int(i[1:]) for i in self.__penghuni if i.startswith('P') and i[1:].isdigit()), default=0) + 1
+        identitas = f'P{nomor:03d}'
+        # [INSTANSIASI] Membuat objek Penghuni.
+        penghuni = Penghuni(identitas, nama, telepon)
+        self.__penghuni[identitas] = penghuni
+        return identitas
 
-    @no_telpon.setter
-    def no_telpon(self, nilai: str) -> None:
-        self.__no_telpon = nomor_telepon_valid(nilai)
+    def sewa_kamar(self, identitas, nomor, tanggal):
+        penghuni = self.__penghuni.get(identitas.strip().upper())
+        kamar = self.__kamar.get(nomor.strip().upper())
+        if penghuni is None or kamar is None:
+            raise ValueError('Kamar atau penghuni tidak ditemukan.')
+        # [INTERAKSI OBJEK] Meminta penghuni membuat transaksi.
+        transaksi = penghuni.sewa_kamar(kamar, tanggal)
+        self.__penyewaan.append(transaksi)
+        return transaksi
 
-    def informasi(self) -> str:
-        return f"{self.__id_pemilik} - {self.__nama} ({self.__no_telpon})"
+    def akhiri_sewa(self, nomor, tanggal):
+        for transaksi in self.__penyewaan:
+            if transaksi.aktif and transaksi.kamar.nomor_kamar == nomor.strip().upper():
+                transaksi.penghuni.keluar_kamar(tanggal)
+                return transaksi
+        raise ValueError('Kamar tidak memiliki penyewaan aktif.')
 
-    def __str__(self) -> str:
-        return self.informasi()
+    # [CLASS METHOD, ABSTRAKSI] Merekonstruksi objek dari baris data SQL.
+    @classmethod
+    def dari_database(cls, kamar, penghuni, penyewaan):
+        # [INSTANSIASI] Membuat instance class melalui cls.
+        data = cls()
+        for k in kamar:
+            data.tambah_kamar(k['nomor_kamar'], k['tipe'], k['harga_sewa'])
+        for p in penghuni:
+            orang = Penghuni(p['id_penghuni'], p['nama'], p['no_telpon'])
+            data.__penghuni[orang.id_penghuni] = orang
+        # Sewa selesai dimuat sebelum sewa aktif agar status akhir konsisten.
+        # Urutan riwayat dikembalikan sesuai id transaksi setelah rekonstruksi.
+        riwayat = {}
+        for s in sorted(penyewaan, key=lambda x: (x['tanggal_keluar'] is None, x['id_penyewaan'])):
+            transaksi = data.sewa_kamar(s['id_penghuni'], s['nomor_kamar'], s['tanggal_masuk'])
+            if s['tanggal_keluar'] is not None:
+                data.akhiri_sewa(s['nomor_kamar'], s['tanggal_keluar'])
+            riwayat[s['id_penyewaan']] = transaksi
+        data.__penyewaan = [riwayat[i] for i in sorted(riwayat)]
+        return data
+
+    # [KONSOLIDASI DATA] Menggabungkan informasi kamar, penghuni, dan transaksi.
+    def ringkasan(self):
+        return {
+            'Total kamar': len(self.kamar),
+            'Kamar tersedia': sum(k.tersedia() for k in self.kamar),
+            'Kamar terisi': sum(not k.tersedia() for k in self.kamar),
+            'Penghuni terdaftar': len(self.penghuni),
+            'Sewa aktif': sum(s.aktif for s in self.penyewaan),
+        }
