@@ -5,7 +5,6 @@ from models.validasi import harga_valid, teks_wajib
 
 # [CLASS, SRP] Mengelola koleksi dan aturan bisnis kost.
 class PemilikKost:
-    """Mengelola koleksi objek dan aturan bisnis kost, tanpa identitas pemilik."""
 
     def __init__(self):
         # [ENKAPSULASI, AGREGASI] Koleksi private menyimpan referensi objek domain.
