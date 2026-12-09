@@ -70,6 +70,13 @@ pbo-7/
 
 ```
 
+## Pembaruan Database: Jam Masuk
+Penyewaan kini mencatat jam masuk. Jika database `db_kost` dibuat sebelum pembaruan ini, jalankan sekali:
+```
+mysql -u root -p < database/migrasi_jam_masuk.sql
+```
+Tanpa migrasi ini, halaman akan menampilkan "Database tidak dapat diakses". Data lama tetap ada dengan jam kosong dan bisa dilengkapi lewat tombol Edit.
+
 ## Tim
 **Kelompok 7** (Program Studi S1 Sistem Informasi, Universitas Jambi)
 | Nama                          | NIM        | Pembagian Tugas                                   |

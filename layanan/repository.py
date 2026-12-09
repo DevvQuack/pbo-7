@@ -41,6 +41,12 @@ class SesiKost(ABC):
     @abstractmethod
     def akhiri_sewa(self, transaksi): ...
 
+    @abstractmethod
+    def ubah_penghuni(self, penghuni): ...
+
+    @abstractmethod
+    def ubah_penyewaan(self, transaksi): ...
+
 
 # [INHERITANCE, SRP] Implementasi operasi SQL dalam sesi.
 class SesiMySQL(SesiKost):
@@ -55,7 +61,10 @@ class SesiMySQL(SesiKost):
         kamar = c.fetchall()
         c.execute('SELECT id_penghuni, nama, no_telpon FROM penghuni ORDER BY id_penghuni')
         penghuni = c.fetchall()
-        c.execute('SELECT id_penyewaan, id_penghuni, nomor_kamar, tanggal_masuk, tanggal_keluar FROM penyewaan ORDER BY id_penyewaan')
+        # TIME_FORMAT: driver mengembalikan TIME sebagai timedelta, jadi diubah ke teks HH:MM.
+        c.execute("SELECT id_penyewaan, id_penghuni, nomor_kamar, tanggal_masuk, "
+                  "TIME_FORMAT(jam_masuk, '%H:%i') AS jam_masuk, tanggal_keluar "
+                  "FROM penyewaan ORDER BY id_penyewaan")
         return PemilikKost.dari_database(kamar, penghuni, c.fetchall())
 
     # [OVERRIDING] Menggunakan atribut objek dan SQL berparameter.
@@ -71,8 +80,9 @@ class SesiMySQL(SesiKost):
 
     def mulai_sewa(self, transaksi):
         self._cursor.execute(
-            'INSERT INTO penyewaan (id_penghuni, nomor_kamar, tanggal_masuk) VALUES (%s, %s, %s)',
-            (transaksi.penghuni.id_penghuni, transaksi.kamar.nomor_kamar, transaksi.tanggal_masuk))
+            'INSERT INTO penyewaan (id_penghuni, nomor_kamar, tanggal_masuk, jam_masuk) VALUES (%s, %s, %s, %s)',
+            (transaksi.penghuni.id_penghuni, transaksi.kamar.nomor_kamar, transaksi.tanggal_masuk,
+             transaksi.jam_masuk))
 
     def akhiri_sewa(self, transaksi):
         self._cursor.execute(
@@ -80,6 +90,17 @@ class SesiMySQL(SesiKost):
             (transaksi.tanggal_keluar, transaksi.kamar.nomor_kamar))
         if self._cursor.rowcount != 1:
             raise KesalahanPenyimpanan('Transaksi aktif tidak ditemukan atau sudah berubah.')
+
+    # rowcount tidak diperiksa: MySQL menghitung 0 baris jika nilainya sama dengan sebelumnya.
+    def ubah_penghuni(self, penghuni):
+        self._cursor.execute(
+            'UPDATE penghuni SET nama = %s, no_telpon = %s WHERE id_penghuni = %s',
+            (penghuni.nama, penghuni.no_telpon, penghuni.id_penghuni))
+
+    def ubah_penyewaan(self, transaksi):
+        self._cursor.execute(
+            'UPDATE penyewaan SET tanggal_masuk = %s, jam_masuk = %s, tanggal_keluar = %s WHERE id_penyewaan = %s',
+            (transaksi.tanggal_masuk, transaksi.jam_masuk, transaksi.tanggal_keluar, transaksi.id_penyewaan))
 
 
 # [INHERITANCE, SRP, OCP] Implementasi MySQL dari kontrak repository.

@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS penyewaan (
     id_penghuni VARCHAR(30) NOT NULL,
     nomor_kamar VARCHAR(30) NOT NULL,
     tanggal_masuk DATE NOT NULL,
+    jam_masuk TIME NULL,
     tanggal_keluar DATE NULL,
 
     -- NULL boleh berulang pada UNIQUE; hanya sewa aktif yang dibatasi.

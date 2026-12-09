@@ -41,14 +41,35 @@ class PemilikKost:
         self.__penghuni[identitas] = penghuni
         return identitas
 
-    def sewa_kamar(self, identitas, nomor, tanggal):
+    def sewa_kamar(self, identitas, nomor, tanggal, jam=None):
         penghuni = self.__penghuni.get(identitas.strip().upper())
         kamar = self.__kamar.get(nomor.strip().upper())
         if penghuni is None or kamar is None:
             raise ValueError('Kamar atau penghuni tidak ditemukan.')
         # [INTERAKSI OBJEK] Meminta penghuni membuat transaksi.
-        transaksi = penghuni.sewa_kamar(kamar, tanggal)
+        transaksi = penghuni.sewa_kamar(kamar, tanggal, jam)
         self.__penyewaan.append(transaksi)
+        return transaksi
+
+    # [ENKAPSULASI] Perubahan data lewat setter Penghuni yang memvalidasi isian.
+    def ubah_penghuni(self, identitas, nama, telepon):
+        penghuni = self.__penghuni.get(identitas.strip().upper())
+        if penghuni is None:
+            raise ValueError('Penghuni tidak ditemukan.')
+        penghuni.nama = nama
+        penghuni.no_telpon = telepon
+        return penghuni
+
+    # [INTERAKSI OBJEK] Transaksi memeriksa bentrok terhadap riwayat lain.
+    def ubah_jadwal_sewa(self, id_penyewaan, tanggal_masuk, jam_masuk, tanggal_keluar):
+        try:
+            dicari = int(id_penyewaan)
+        except (TypeError, ValueError):
+            raise ValueError('Penyewaan tidak ditemukan.') from None
+        transaksi = next((s for s in self.__penyewaan if s.id_penyewaan == dicari), None)
+        if transaksi is None:
+            raise ValueError('Penyewaan tidak ditemukan.')
+        transaksi.ubah_jadwal(tanggal_masuk, jam_masuk, tanggal_keluar, self.__penyewaan)
         return transaksi
 
     def akhiri_sewa(self, nomor, tanggal):
@@ -72,7 +93,8 @@ class PemilikKost:
         # Urutan riwayat dikembalikan sesuai id transaksi setelah rekonstruksi.
         riwayat = {}
         for s in sorted(penyewaan, key=lambda x: (x['tanggal_keluar'] is None, x['id_penyewaan'])):
-            transaksi = data.sewa_kamar(s['id_penghuni'], s['nomor_kamar'], s['tanggal_masuk'])
+            transaksi = data.sewa_kamar(s['id_penghuni'], s['nomor_kamar'], s['tanggal_masuk'], s.get('jam_masuk'))
+            transaksi._tetapkan_id(s['id_penyewaan'])
             if s['tanggal_keluar'] is not None:
                 data.akhiri_sewa(s['nomor_kamar'], s['tanggal_keluar'])
             riwayat[s['id_penyewaan']] = transaksi

@@ -29,10 +29,25 @@ class AplikasiKost:
             sesi.tambah_penghuni(penghuni)
             return identitas
 
-    def sewa_kamar(self, identitas, nomor, tanggal):
+    def sewa_kamar(self, identitas, nomor, tanggal, jam):
+        # Sewa baru wajib mencatat jam; data lama boleh tanpa jam.
+        if not jam.strip():
+            raise ValueError('Jam masuk wajib diisi.')
         with self.__repository.transaksi() as sesi:
-            transaksi = sesi.baca().sewa_kamar(identitas, nomor, tanggal)
+            transaksi = sesi.baca().sewa_kamar(identitas, nomor, tanggal, jam)
             sesi.mulai_sewa(transaksi)
+
+    def ubah_penghuni(self, identitas, nama, telepon):
+        if len(nama.strip()) > 120:
+            raise ValueError('Nama terlalu panjang.')
+        with self.__repository.transaksi() as sesi:
+            penghuni = sesi.baca().ubah_penghuni(identitas, nama, telepon)
+            sesi.ubah_penghuni(penghuni)
+
+    def ubah_jadwal_sewa(self, id_penyewaan, tanggal_masuk, jam_masuk, tanggal_keluar):
+        with self.__repository.transaksi() as sesi:
+            transaksi = sesi.baca().ubah_jadwal_sewa(id_penyewaan, tanggal_masuk, jam_masuk, tanggal_keluar)
+            sesi.ubah_penyewaan(transaksi)
 
     def akhiri_sewa(self, nomor, tanggal):
         with self.__repository.transaksi() as sesi:

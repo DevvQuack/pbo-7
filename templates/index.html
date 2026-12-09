@@ -45,6 +45,7 @@
   <div role="alert" class="pesan gagal" data-galat><strong>Gagal:</strong> {{ galat[bagian] }}</div>
   {% endif %}
 {% endmacro %}
+{% macro waktu_masuk(s) %}{{ s.tanggal_masuk }}{% if s.jam_masuk %} {{ s.jam_masuk.strftime('%H:%M') }}{% endif %}{% endmacro %}
 {% macro ikon(nama) %}<svg class="ikon" aria-hidden="true"><use href="#i-{{ nama }}"/></svg>{% endmacro %}
 {% set r = kost.ringkasan() %}
 
@@ -135,7 +136,7 @@
               <span class="avatar kecil">{{ s.penghuni.nama[:1] | upper }}</span>
               <div class="aktivitas-teks">
                 <strong>{{ s.penghuni.nama }}</strong>
-                <small>Kamar {{ s.kamar.nomor_kamar }} · masuk {{ s.tanggal_masuk }}{% if s.tanggal_keluar %} · keluar {{ s.tanggal_keluar }}{% endif %}</small>
+                <small>Kamar {{ s.kamar.nomor_kamar }} · masuk {{ waktu_masuk(s) }}{% if s.tanggal_keluar %} · keluar {{ s.tanggal_keluar }}{% endif %}</small>
               </div>
               <span class="badge {{ 'hijau' if s.aktif else 'abu' }}">{{ 'Aktif' if s.aktif else 'Selesai' }}</span>
             </li>
@@ -157,6 +158,11 @@
               <button type="button" class="chip" data-nilai="tersedia">Tersedia</button>
               <button type="button" class="chip" data-nilai="terisi">Terisi</button>
             </div>
+            <div class="filter" role="group" aria-label="Filter tipe kamar" data-filter="tabel-kamar" data-kolom="tipe">
+              <button type="button" class="chip aktif" data-nilai="">Semua tipe</button>
+              <button type="button" class="chip" data-nilai="AC">AC</button>
+              <button type="button" class="chip" data-nilai="Non AC">Non AC</button>
+            </div>
             <button type="button" class="btn btn-utama" data-buka="modal-kamar">{{ ikon('plus') }}Tambah Kamar</button>
           </div>
           <div class="tabel">
@@ -164,7 +170,7 @@
               <thead><tr><th>Nomor kamar</th><th>Tipe</th><th>Harga sewa</th><th>Status</th><th class="aksi-kolom">Aksi</th></tr></thead>
               <tbody>
                 {% for k in kost.kamar %}
-                <tr data-status="{{ k.status }}">
+                <tr data-status="{{ k.status }}" data-tipe="{{ k.tipe | upper | replace('NON AC', 'Non AC') }}">
                   <td><strong>{{ k.nomor_kamar }}</strong></td>
                   <td><span class="badge {{ 'biru' if k.tipe == 'AC' else 'abu' }}">{{ k.tipe }}</span></td>
                   <td>Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}<small class="per"> / bulan</small></td>
@@ -196,7 +202,7 @@
           </div>
           <div class="tabel">
             <table id="tabel-penghuni">
-              <thead><tr><th>ID penghuni</th><th>Nama</th><th>Nomor telepon</th><th>Status</th></tr></thead>
+              <thead><tr><th>ID penghuni</th><th>Nama</th><th>Nomor telepon</th><th>Status</th><th class="aksi-kolom">Aksi</th></tr></thead>
               <tbody>
                 {% for p in kost.penghuni %}
                 <tr data-status="{{ 'menyewa' if p.penyewaan_aktif else 'belum' }}">
@@ -204,9 +210,12 @@
                   <td><span class="orang"><span class="avatar kecil">{{ p.nama[:1] | upper }}</span>{{ p.nama }}</span></td>
                   <td>{{ p.no_telpon }}</td>
                   <td><span class="badge {{ 'hijau' if p.penyewaan_aktif else 'abu' }}">{{ 'Menyewa' if p.penyewaan_aktif else 'Belum menyewa' }}</span></td>
+                  <td class="aksi-kolom">
+                    <button type="button" class="btn btn-kecil btn-garis" data-buka="modal-edit-penghuni" data-isi-identitas="{{ p.id_penghuni }}" data-isi-nama="{{ p.nama }}" data-isi-telepon="{{ p.no_telpon }}">Edit</button>
+                  </td>
                 </tr>
                 {% else %}
-                <tr class="baris-kosong"><td colspan="4"><div class="kosong">{{ ikon('inbox') }}<strong>Belum ada penghuni</strong><p>Klik “Daftarkan Penghuni” untuk menambahkan.</p></div></td></tr>
+                <tr class="baris-kosong"><td colspan="5"><div class="kosong">{{ ikon('inbox') }}<strong>Belum ada penghuni</strong><p>Klik “Daftarkan Penghuni” untuk menambahkan.</p></div></td></tr>
                 {% endfor %}
               </tbody>
             </table>
@@ -237,11 +246,12 @@
                 <tr data-status="{{ 'aktif' if s.aktif else 'selesai' }}">
                   <td><span class="orang"><span class="avatar kecil">{{ s.penghuni.nama[:1] | upper }}</span>{{ s.penghuni.nama }}</span></td>
                   <td><strong>{{ s.kamar.nomor_kamar }}</strong></td>
-                  <td>{{ s.tanggal_masuk }}</td>
+                  <td>{{ waktu_masuk(s) }}</td>
                   <td>{{ s.tanggal_keluar or '—' }}</td>
                   <td><span class="badge {{ 'hijau' if s.aktif else 'abu' }}">{{ 'Aktif' if s.aktif else 'Selesai' }}</span></td>
                   <td class="aksi-kolom">
-                    {% if s.aktif %}<button type="button" class="btn btn-kecil btn-bahaya" data-buka="modal-akhiri" data-isi-nomor="{{ s.kamar.nomor_kamar }}">Akhiri</button>{% else %}<span class="muted">—</span>{% endif %}
+                    <button type="button" class="btn btn-kecil btn-garis" data-buka="modal-edit-sewa" data-isi-id="{{ s.id_penyewaan }}" data-isi-keterangan="{{ s.penghuni.nama }} – Kamar {{ s.kamar.nomor_kamar }}" data-isi-aktif="{{ '1' if s.aktif else '0' }}" data-isi-tanggal-masuk="{{ s.tanggal_masuk }}" data-isi-jam-masuk="{{ s.jam_masuk.strftime('%H:%M') if s.jam_masuk else '' }}" data-isi-tanggal-keluar="{{ s.tanggal_keluar or '' }}">Edit</button>
+                    {% if s.aktif %}<button type="button" class="btn btn-kecil btn-bahaya" data-buka="modal-akhiri" data-isi-nomor="{{ s.kamar.nomor_kamar }}">Akhiri</button>{% endif %}
                   </td>
                 </tr>
                 {% else %}
@@ -282,7 +292,7 @@
                   <td>{{ loop.index }}</td>
                   <td>{{ s.penghuni.nama }}</td>
                   <td><strong>{{ s.kamar.nomor_kamar }}</strong></td>
-                  <td>{{ s.tanggal_masuk }}</td>
+                  <td>{{ waktu_masuk(s) }}</td>
                   <td>{{ s.tanggal_keluar or 'Aktif' }}</td>
                   <td><span class="badge {{ 'hijau' if s.aktif else 'abu' }}">{{ 'Aktif' if s.aktif else 'Selesai' }}</span></td>
                 </tr>
@@ -384,6 +394,10 @@
         <input type="date" name="tanggal" required value="{{ nilai.get('tanggal', '') if galat.get('sewa') }}">
         <small class="petunjuk">Tanggal penghuni mulai menempati kamar.</small>
       </label>
+      <label><span class="judul">Jam masuk <span class="wajib" aria-hidden="true">*</span></span>
+        <input type="time" name="jam" required value="{{ nilai.get('jam', '') if galat.get('sewa') }}">
+        <small class="petunjuk">Jam penghuni mulai menempati kamar, contoh 14:30.</small>
+      </label>
     </div>
     <div class="modal-kaki">
       <button type="button" class="btn btn-garis" data-tutup>Batal</button>
@@ -419,6 +433,63 @@
   </form>
 </dialog>
 
+{% set ep = galat.get('edit-penghuni') %}
+<dialog class="modal" id="modal-edit-penghuni" {{ 'data-buka-otomatis' if ep }} data-halaman="penghuni">
+  <form action="{{ url_for('ubah_penghuni') }}" method="post">
+    <div class="modal-kepala"><h3>Edit penghuni</h3><button type="button" class="btn-ikon" data-tutup aria-label="Tutup">{{ ikon('x') }}</button></div>
+    <div class="modal-badan">
+      <p class="muted">Perbaiki nama atau nomor telepon. Perubahan juga tampil di riwayat penyewaan.</p>
+      {{ pesan_gagal('edit-penghuni') }}
+      <label><span class="judul">ID penghuni</span>
+        <input name="identitas" readonly value="{{ nilai.get('identitas', '') if ep }}">
+      </label>
+      <label><span class="judul">Nama lengkap <span class="wajib" aria-hidden="true">*</span></span>
+        <input name="nama" required maxlength="120" autocomplete="off" value="{{ nilai.get('nama', '') if ep }}">
+        <small class="petunjuk">Maksimal 120 karakter.</small>
+      </label>
+      <label><span class="judul">Nomor telepon <span class="wajib" aria-hidden="true">*</span></span>
+        <input name="telepon" type="tel" inputmode="tel" required pattern="(?:\+62|62|0)8[0-9]{8,11}" value="{{ nilai.get('telepon', '') if ep }}">
+        <small class="petunjuk">Format 081234567890 atau +6281234567890.</small>
+      </label>
+    </div>
+    <div class="modal-kaki">
+      <button type="button" class="btn btn-garis" data-tutup>Batal</button>
+      <button type="submit" class="btn btn-utama">Simpan perubahan</button>
+    </div>
+  </form>
+</dialog>
+
+{% set es = galat.get('edit-sewa') %}
+<dialog class="modal" id="modal-edit-sewa" {{ 'data-buka-otomatis' if es }} data-halaman="sewa">
+  <form id="form-edit-sewa" action="{{ url_for('ubah_sewa') }}" method="post">
+    <div class="modal-kepala"><h3>Edit jadwal penyewaan</h3><button type="button" class="btn-ikon" data-tutup aria-label="Tutup">{{ ikon('x') }}</button></div>
+    <div class="modal-badan">
+      <p class="muted">Untuk memperbaiki tanggal atau jam yang salah catat. Jadwal tidak boleh bentrok dengan sewa lain di kamar atau penghuni yang sama.</p>
+      {{ pesan_gagal('edit-sewa') }}
+      <input type="hidden" name="id" value="{{ nilai.get('id', '') if es }}">
+      <input type="hidden" name="aktif" value="{{ nilai.get('aktif', '') if es }}">
+      <label><span class="judul">Penyewaan</span>
+        <input name="keterangan" readonly value="{{ nilai.get('keterangan', '') if es }}">
+      </label>
+      <label><span class="judul">Tanggal masuk <span class="wajib" aria-hidden="true">*</span></span>
+        <input type="date" name="tanggal_masuk" required value="{{ nilai.get('tanggal_masuk', '') if es }}">
+      </label>
+      <label><span class="judul">Jam masuk</span>
+        <input type="time" name="jam_masuk" value="{{ nilai.get('jam_masuk', '') if es }}">
+        <small class="petunjuk">Boleh kosong untuk data lama yang belum mencatat jam.</small>
+      </label>
+      <label><span class="judul">Tanggal keluar</span>
+        <input type="date" name="tanggal_keluar" value="{{ nilai.get('tanggal_keluar', '') if es }}" {{ 'disabled' if es and nilai.get('aktif') == '1' }}>
+        <small class="petunjuk" id="petunjuk-edit-keluar">Hanya untuk sewa yang sudah selesai. Tidak boleh lebih awal dari tanggal masuk.</small>
+      </label>
+    </div>
+    <div class="modal-kaki">
+      <button type="button" class="btn btn-garis" data-tutup>Batal</button>
+      <button type="submit" class="btn btn-utama">Simpan perubahan</button>
+    </div>
+  </form>
+</dialog>
+
 {# Dialog konfirmasi sebelum tindakan penting #}
 <dialog class="modal modal-kecil" id="modal-konfirmasi">
   <div class="modal-kepala"><h3>Konfirmasi</h3></div>
@@ -430,7 +501,7 @@
 </dialog>
 
 {# Pesan sukses dari server (flash) – diubah menjadi toast oleh JavaScript #}
-{{ toast_sukses('kamar') }}{{ toast_sukses('penghuni') }}{{ toast_sukses('sewa') }}{{ toast_sukses('akhiri') }}
+{{ toast_sukses('kamar') }}{{ toast_sukses('penghuni') }}{{ toast_sukses('sewa') }}{{ toast_sukses('akhiri') }}{{ toast_sukses('edit-penghuni') }}{{ toast_sukses('edit-sewa') }}
 
 <div class="toast-wadah" id="toast-wadah" aria-live="polite"></div>
 </body>

@@ -56,12 +56,28 @@ def buat_app(repository=None):
             return f'Penghuni berhasil didaftarkan: {identitas}.'
         return proses('penghuni', 'penghuni', aksi)
 
+    @app.post('/penghuni/edit')
+    def ubah_penghuni():
+        def aksi():
+            layanan.ubah_penghuni(request.form['identitas'], request.form['nama'], request.form['telepon'])
+            return 'Data penghuni berhasil diperbarui.'
+        return proses('edit-penghuni', 'penghuni', aksi)
+
     @app.post('/sewa')
     def sewa():
         def aksi():
-            layanan.sewa_kamar(request.form['identitas'], request.form['nomor'], request.form['tanggal'])
+            layanan.sewa_kamar(request.form['identitas'], request.form['nomor'], request.form['tanggal'],
+                               request.form.get('jam', ''))
             return 'Penyewaan berhasil.'
         return proses('sewa', 'sewa', aksi)
+
+    @app.post('/sewa/edit')
+    def ubah_sewa():
+        def aksi():
+            layanan.ubah_jadwal_sewa(request.form['id'], request.form['tanggal_masuk'],
+                                     request.form.get('jam_masuk', ''), request.form.get('tanggal_keluar', ''))
+            return 'Jadwal penyewaan berhasil diperbarui.'
+        return proses('edit-sewa', 'sewa', aksi)
 
     @app.post('/akhiri')
     def akhiri():

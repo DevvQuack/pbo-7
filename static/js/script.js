@@ -87,32 +87,40 @@
     const form = $('form', dialog);
     if (!form) return;
     delete form.dataset.terkonfirmasi;
-    $$('input', form).forEach((i) => { i.value = ''; i.setCustomValidity(''); i.classList.remove('salah'); });
+    $$('input', form).forEach((i) => { i.value = ''; i.disabled = false; i.setCustomValidity(''); i.classList.remove('salah'); });
     $$('select', form).forEach((s) => { s.selectedIndex = 0; s.setCustomValidity(''); s.classList.remove('salah'); });
     $$('.pesan', dialog).forEach((p) => p.remove());
     const tgl = form.elements.tanggal;
     if (tgl) tgl.min = '';
   }
 
-  function bukaModal(id, nomor) {
+  // data-isi-tanggal-masuk="..." pada tombol -> field name="tanggal_masuk" di form modal.
+  function isiForm(dialog, dataset) {
+    const form = $('form', dialog);
+    if (!form) return;
+    Object.entries(dataset).forEach(([kunci, nilai]) => {
+      if (!kunci.startsWith('isi') || kunci.length === 3) return;
+      const nama = kunci.slice(3).replace(/^./, (c) => c.toLowerCase()).replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+      const field = form.elements[nama];
+      if (!field) return;
+      field.value = nilai;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  function bukaModal(id, dataset = {}) {
     const dialog = document.getElementById(id);
     if (!dialog) return;
     tutupMenuMobile();
     if (!dialog.open) dialog.showModal();
-    if (nomor) {
-      const select = dialog.querySelector('select[name="nomor"]');
-      if (select) {
-        select.value = nomor;
-        select.dispatchEvent(new Event('change'));
-      }
-    }
+    isiForm(dialog, dataset);
     const pertama = dialog.querySelector('input:not([type=hidden]), select');
     if (pertama && !layarKecil.matches) pertama.focus({ preventScroll: true });
   }
 
   document.addEventListener('click', (e) => {
     const buka = e.target.closest('[data-buka]');
-    if (buka) { bukaModal(buka.dataset.buka, buka.dataset.isiNomor); return; }
+    if (buka) { bukaModal(buka.dataset.buka, buka.dataset); return; }
     const tutup = e.target.closest('[data-tutup]');
     if (tutup) { tutup.closest('dialog').close(); return; }
     // Klik pada latar belakang (backdrop) menutup modal form.
@@ -191,6 +199,28 @@
     });
   }
 
+  /* ===================== Form edit jadwal sewa ===================== */
+  // Sewa aktif: tanggal keluar dikunci (diisi lewat "Akhiri Sewa").
+  // Sewa selesai: tanggal keluar wajib dan tidak boleh sebelum tanggal masuk.
+  const formEditSewa = $('#form-edit-sewa');
+
+  function aturFormEditSewa() {
+    const { aktif, tanggal_masuk: masuk, tanggal_keluar: keluar } = formEditSewa.elements;
+    const sewaAktif = aktif.value === '1';
+    keluar.disabled = sewaAktif;
+    keluar.required = !sewaAktif;
+    keluar.min = masuk.value;
+    if (sewaAktif) keluar.value = '';
+    $('#petunjuk-edit-keluar').textContent = sewaAktif
+      ? 'Sewa masih aktif. Gunakan "Akhiri Sewa" untuk mengisi tanggal keluar.'
+      : 'Wajib diisi. Tidak boleh lebih awal dari tanggal masuk.';
+  }
+
+  if (formEditSewa) {
+    formEditSewa.addEventListener('change', aturFormEditSewa);
+    if (formEditSewa.elements.aktif.value) aturFormEditSewa();
+  }
+
   /* ===================== Loading state saat submit ===================== */
   $$('dialog.modal form').forEach((form) => {
     form.addEventListener('submit', () => {
@@ -220,14 +250,18 @@
     if (!tabel) return;
     const input = $(`input[data-cari="${idTabel}"]`);
     const kata = (input ? input.value : '').trim().toLowerCase();
-    const chip = $(`.filter[data-filter="${idTabel}"] .chip.aktif`);
-    const status = chip ? chip.dataset.nilai : '';
+    // Tiap grup chip menyaring satu atribut baris: data-kolom="tipe" -> tr.dataset.tipe
+    // (bawaan: status). Dicocokkan persis, jadi "AC" tidak ikut mencocokkan "Non AC".
+    const syarat = $$(`.filter[data-filter="${idTabel}"]`).map((grup) => ({
+      kolom: grup.dataset.kolom || 'status',
+      nilai: $('.chip.aktif', grup)?.dataset.nilai || '',
+    }));
     const baris = $$('tbody tr:not(.baris-kosong):not(.tidak-cocok)', tabel);
     let tampil = 0;
     baris.forEach((tr) => {
       const cocokKata = !kata || tr.textContent.toLowerCase().includes(kata);
-      const cocokStatus = !status || tr.dataset.status === status;
-      tr.hidden = !(cocokKata && cocokStatus);
+      const cocokChip = syarat.every(({ kolom, nilai }) => !nilai || tr.dataset[kolom] === nilai);
+      tr.hidden = !(cocokKata && cocokChip);
       if (!tr.hidden) tampil += 1;
     });
     let kosong = $('tr.tidak-cocok', tabel);

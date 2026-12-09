@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 import re
 
 # VALIDASI. Menolak teks kosong atau bukan string
@@ -39,6 +39,18 @@ def tanggal_valid(nilai: str | date) -> date:
     if tanggal.isoformat() != nilai.strip():
         raise ValueError("Tanggal harus dalam format YYYY-MM-DD.")
     return tanggal
+
+
+# VALIDASI. Memastikan jam berformat HH:MM (detik dibuang)
+def jam_valid(nilai: str | time) -> time:
+    if isinstance(nilai, time):
+        return nilai.replace(second=0, microsecond=0, tzinfo=None)
+    if not isinstance(nilai, str) or not re.fullmatch(r"\d{2}:\d{2}(:\d{2})?", nilai.strip()):
+        raise ValueError("Jam harus dalam format HH:MM, contoh 14:30.")
+    try:
+        return time.fromisoformat(nilai.strip()).replace(second=0)
+    except ValueError as error:
+        raise ValueError("Jam tidak valid. Gunakan 00:00 sampai 23:59.") from error
 
 
 # Format tampilan nominal rupiah

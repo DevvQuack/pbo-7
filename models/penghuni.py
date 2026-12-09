@@ -1,5 +1,5 @@
 from __future__ import annotations
-from datetime import date
+from datetime import date, time
 from typing import TYPE_CHECKING
 from .validasi import nomor_telepon_valid, teks_wajib
 
@@ -46,11 +46,13 @@ class Penghuni:
         status = "Sedang menyewa" if self.penyewaan_aktif else "Belum menyewa"
         return f"{self.id_penghuni} - {self.nama} ({self.no_telpon}) [{status}]"
 
-    def sewa_kamar(self, kamar: Kamar, tanggal_masuk: str | date) -> Penyewaan:
+    def sewa_kamar(
+        self, kamar: Kamar, tanggal_masuk: str | date, jam_masuk: str | time | None = None
+    ) -> Penyewaan:
         from .penyewaan import Penyewaan
 
         # INSTANSIASI. Membuat transaksi menggunakan objek penghuni dan kamar
-        transaksi = Penyewaan(self, kamar, tanggal_masuk)
+        transaksi = Penyewaan(self, kamar, tanggal_masuk, jam_masuk)
         transaksi.proses_penyewaan()
         return transaksi
 
