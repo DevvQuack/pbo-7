@@ -18,51 +18,57 @@ def buat_app(repository=None):
     # [INSTANSIASI] Membuat dua objek laporan konkret.
     laporan = {'detail': LaporanDetail(), 'ringkas': LaporanRingkas()}
 
-    @app.get('/')
-    def index():
+    # Menampilkan halaman; galat dan nilai dipakai template untuk membuka ulang
+    # modal form yang gagal beserta isian sebelumnya.
+    def tampilkan(galat=None, nilai=None, status=200):
         jenis = request.args.get('laporan', 'detail')
         kost = layanan.baca()
         # [POLIMORFISME] Memanggil buat() pada jenis laporan terpilih.
         return render_template('index.html', kost=kost,
                                laporan=laporan.get(jenis, laporan['detail']).buat(kost.penyewaan),
-                               jenis=jenis)
+                               jenis=jenis, galat=galat or {}, nilai=nilai or {}), status
+
+    # Sukses: flash 'sukses:<bagian>' lalu redirect (toast). Gagal: tampilkan
+    # ulang halaman dengan pesan di modal <bagian> tanpa redirect.
+    def proses(bagian, anchor, aksi):
+        try:
+            # [ABSTRAKSI, INTERAKSI OBJEK] Controller menyerahkan logika bisnis ke service.
+            flash(aksi(), f'sukses:{bagian}')
+        except ValueError as error:
+            return tampilkan({bagian: str(error)}, request.form, 400)
+        return redirect(url_for('index', _anchor=anchor))
+
+    @app.get('/')
+    def index():
+        return tampilkan()
 
     @app.post('/kamar')
     def tambah_kamar():
-        try:
-            # [ABSTRAKSI, INTERAKSI OBJEK] Controller menyerahkan logika bisnis ke service.
+        def aksi():
             layanan.tambah_kamar(request.form['nomor'], request.form['tipe'], request.form['harga'])
-            flash('Kamar berhasil ditambahkan.', 'sukses')
-        except ValueError as error:
-            flash(str(error), 'gagal')
-        return redirect(url_for('index', _anchor='kamar'))
+            return 'Kamar berhasil ditambahkan.'
+        return proses('kamar', 'kamar', aksi)
 
     @app.post('/penghuni')
     def daftar_penghuni():
-        try:
+        def aksi():
             identitas = layanan.daftar_penghuni(request.form['nama'], request.form['telepon'])
-            flash(f'Penghuni berhasil didaftarkan: {identitas}.', 'sukses')
-        except ValueError as error:
-            flash(str(error), 'gagal')
-        return redirect(url_for('index', _anchor='penghuni'))
+            return f'Penghuni berhasil didaftarkan: {identitas}.'
+        return proses('penghuni', 'penghuni', aksi)
 
     @app.post('/sewa')
     def sewa():
-        try:
+        def aksi():
             layanan.sewa_kamar(request.form['identitas'], request.form['nomor'], request.form['tanggal'])
-            flash('Penyewaan berhasil.', 'sukses')
-        except ValueError as error:
-            flash(str(error), 'gagal')
-        return redirect(url_for('index', _anchor='sewa'))
+            return 'Penyewaan berhasil.'
+        return proses('sewa', 'sewa', aksi)
 
     @app.post('/akhiri')
     def akhiri():
-        try:
+        def aksi():
             layanan.akhiri_sewa(request.form['nomor'], request.form['tanggal'])
-            flash('Penyewaan berhasil diakhiri.', 'sukses')
-        except ValueError as error:
-            flash(str(error), 'gagal')
-        return redirect(url_for('index', _anchor='sewa'))
+            return 'Penyewaan berhasil diakhiri.'
+        return proses('akhiri', 'sewa', aksi)
 
     @app.errorhandler(KesalahanPenyimpanan)
     def database_gagal(error):
