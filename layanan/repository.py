@@ -1,30 +1,26 @@
-# LSP: implementasi diharapkan memenuhi kontrak; perlu uji perilaku transaksi nyata.
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from models.pemilik_kost import PemilikKost
 from database.koneksi import Database
 
 
-# [INHERITANCE] Exception khusus mewarisi RuntimeError.
+# INHERITANCE
 class KesalahanPenyimpanan(RuntimeError):
     pass
 
 
-# [ABSTRACT CLASS, ABSTRAKSI, DIP] Kontrak penyimpanan yang digunakan service.
+# ABSTRACT CLASS, ABSTRAKSI, dan DIP
 class RepositoryKost(ABC):
-    """Kontrak penyimpanan, tidak bergantung pada MySQL di service."""
 
-    # [ABSTRACT METHOD] Subclass konkret wajib menyediakan operasi baca.
+    # ABSTRACT METHOD
     @abstractmethod
     def baca(self):
-        """Menghasilkan snapshot PemilikKost."""
 
     @abstractmethod
     def transaksi(self):
-        """Context manager yang menghasilkan SesiKost dan commit/rollback."""
 
 
-# [ABSTRACT CLASS, ISP] Kontrak operasi sesi terpisah dari pengelolaan repository.
+# ABSTRACT CLASS dan ISP
 class SesiKost(ABC):
     @abstractmethod
     def baca(self): ...
@@ -42,13 +38,13 @@ class SesiKost(ABC):
     def akhiri_sewa(self, transaksi): ...
 
 
-# [INHERITANCE, SRP] Implementasi operasi SQL dalam sesi.
+# INHERITANCE dan SRP
 class SesiMySQL(SesiKost):
     def __init__(self, cursor):
-        # [ENKAPSULASI] Atribut internal dengan konvensi satu garis bawah.
+        # ENKAPSULASI
         self._cursor = cursor
 
-    # [OVERRIDING, ABSTRAKSI] Mengubah baris database menjadi objek domain.
+    # OVERRIDING dan ABSTRAKSI
     def baca(self):
         c = self._cursor
         c.execute('SELECT nomor_kamar, tipe, harga_sewa FROM kamar ORDER BY nomor_kamar')
@@ -58,7 +54,7 @@ class SesiMySQL(SesiKost):
         c.execute('SELECT id_penyewaan, id_penghuni, nomor_kamar, tanggal_masuk, tanggal_keluar FROM penyewaan ORDER BY id_penyewaan')
         return PemilikKost.dari_database(kamar, penghuni, c.fetchall())
 
-    # [OVERRIDING] Menggunakan atribut objek dan SQL berparameter.
+    # OVERRIDING
     def tambah_kamar(self, kamar):
         self._cursor.execute(
             'INSERT INTO kamar (nomor_kamar, tipe, harga_sewa) VALUES (%s, %s, %s)',
@@ -82,11 +78,11 @@ class SesiMySQL(SesiKost):
             raise KesalahanPenyimpanan('Transaksi aktif tidak ditemukan atau sudah berubah.')
 
 
-# [INHERITANCE, SRP, OCP] Implementasi MySQL dari kontrak repository.
+# INHERITANCE, SRP, dan OCP
 class RepositoryMySQL(RepositoryKost):
-    # [DEPENDENCY INJECTION] Fungsi/method pembuat koneksi dapat diberikan dari luar.
+    # DEPENDENCY INJECTION
     def __init__(self, koneksi=None):
-        # [INSTANSIASI, ABSTRAKSI] Gunakan objek Database dan method koneksi().
+        # INSTANSIASI dan ABSTRAKSI
         self._koneksi = koneksi if koneksi is not None else Database().koneksi
 
     @contextmanager
@@ -94,18 +90,14 @@ class RepositoryMySQL(RepositoryKost):
         from mysql.connector import Error, IntegrityError
         db = cursor = None
         try:
-            # [INTERAKSI OBJEK] Memanggil method pembuat koneksi; koneksi baru per sesi.
             db = self._koneksi()
             cursor = db.cursor(dictionary=True)
             if tulis:
-                # Serialisasi operasi tulis antar request aplikasi; lock dilepas
-                # saat koneksi ditutup. UNIQUE di SQL juga mencegah sewa ganda.
                 cursor.execute("SELECT GET_LOCK(CONCAT(DATABASE(), ':kost_write'), 10) AS terkunci")
                 if cursor.fetchone()['terkunci'] != 1:
                     raise KesalahanPenyimpanan('Database sedang sibuk. Coba lagi.')
-            db.rollback()  # Named lock tetap dipegang sampai koneksi ditutup.
+            db.rollback()
             db.start_transaction(isolation_level='REPEATABLE READ', consistent_snapshot=True)
-            # [INSTANSIASI] Membuat objek sesi yang memenuhi kontrak SesiKost.
             yield SesiMySQL(cursor)
             db.commit()
         except IntegrityError as error:
@@ -126,7 +118,7 @@ class RepositoryMySQL(RepositoryKost):
             if db is not None:
                 db.close()
 
-    # [OVERRIDING] Implementasi kontrak pembacaan repository.
+    # OVERRIDING
     def baca(self):
         with self._sesi() as sesi:
             return sesi.baca()
