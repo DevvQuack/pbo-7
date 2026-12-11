@@ -9,7 +9,6 @@ from layanan.laporan import LaporanDetail, LaporanRingkas
 from layanan.repository import RepositoryKost, SesiMySQL, SesiKost, KesalahanPenyimpanan
 
 class SesiUji(SesiKost):
-    """Double untuk menguji service tanpa mengaku menjalankan MySQL."""
     def __init__(self, repo):
         self.repo = repo
 
