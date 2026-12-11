@@ -1,173 +1,437 @@
 <!doctype html>
-<!-- Materi: view HTML/Jinja2, pemisahan tanggung jawab (SRP arsitektur).
-     Mengakses objek domain dan ringkasan; bukan deklarasi class Python. -->
+<!-- View HTML/Jinja2 (dashboard satu halaman, navigasi sisi klien berbasis hash).
+     Semua form tetap POST ke endpoint Flask yang sama; validasi bisnis tetap di backend. -->
 <html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Manajemen Kost</title>
+  <title>KostKu – Manajemen Kost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script defer src="{{ url_for('static', filename='js/script.js') }}"></script>
 </head>
 <body>
-  <header>
-    <strong>Manajemen Kost</strong>
-    <nav aria-label="Navigasi utama">
-      <a href="#kamar">Kamar</a>
-      <a href="#penghuni">Penghuni</a>
-      <a href="#sewa">Penyewaan</a>
-      <a href="#laporan">Laporan</a>
-    </nav>
-  </header>
 
-  <main>
-    <h1>Dashboard Kost</h1>
-    <p class="muted">Data kamar, penghuni, dan penyewaan tersimpan di MySQL.</p>
+{# ===== Sprite ikon (konsisten, tanpa CDN) ===== #}
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18zM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 24 24"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+</svg>
 
-    {% for kategori, pesan in get_flashed_messages(with_categories=true) %}
-    <div role="{{ 'alert' if kategori == 'gagal' else 'status' }}" class="pesan {{ kategori }}">{{ pesan }}</div>
-    {% endfor %}
+{# Pesan sukses menjadi toast; pesan gagal tampil di dalam modal form terkait. #}
+{% macro toast_sukses(bagian) %}
+  {% for kategori, isi in get_flashed_messages(with_categories=true) if kategori == 'sukses:' ~ bagian %}
+  <div hidden data-toast="sukses">{{ isi }}</div>
+  {% endfor %}
+{% endmacro %}
+{% macro pesan_gagal(bagian) %}
+  {% if galat.get(bagian) %}
+  <div role="alert" class="pesan gagal" data-galat><strong>Gagal:</strong> {{ galat[bagian] }}</div>
+  {% endif %}
+{% endmacro %}
+{% macro ikon(nama) %}<svg class="ikon" aria-hidden="true"><use href="#i-{{ nama }}"/></svg>{% endmacro %}
+{% set r = kost.ringkasan() %}
 
-    <!-- [KONSOLIDASI DATA] Menampilkan hasil method ringkasan() dari model. -->
-    <div class="statistik">
-      {% for label, nilai in kost.ringkasan().items() %}
-      <div><span>{{ label }}</span><strong>{{ nilai }}</strong></div>
-      {% endfor %}
+<div class="app" id="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="brand">
+      <span class="brand-logo">{{ ikon('building') }}</span>
+      <span class="brand-teks"><strong>KostKu</strong><small>Manajemen Kost</small></span>
     </div>
-
-    <!-- ========== Kamar ========== -->
-    <section id="kamar">
-      <h2>Data kamar</h2>
-      <!-- Form hanya mengirim input; aturan bisnis ada pada backend. -->
-      <form action="{{ url_for('tambah_kamar') }}" method="post">
-        <label>Nomor kamar
-          <input name="nomor" required placeholder="A01">
-        </label>
-        <label>Tipe kamar
-          <select name="tipe" required>
-            <option value="" disabled selected>Pilih tipe</option>
-            <option value="AC">AC</option>
-            <option value="Non AC">Non AC</option>
-          </select>
-        </label>
-        <label>Harga sewa (Rp)
-          <input name="harga" type="number" min="1" required>
-        </label>
-        <button type="submit">Tambah kamar</button>
-      </form>
-
-      <div class="tabel">
-        <table>
-          <thead>
-            <tr><th scope="col">Nomor</th><th scope="col">Tipe</th><th scope="col" class="angka">Harga</th><th scope="col">Status</th></tr>
-          </thead>
-          <tbody>
-            {% for k in kost.kamar %}
-            <tr>
-              <td>{{ k.nomor_kamar }}</td>
-              <td>{{ k.tipe }}</td>
-              <td class="angka">Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}</td>
-              <td>{{ k.status }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="4" class="kosong">Belum ada kamar.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
+    <nav class="menu">
+      <span class="menu-judul">Menu</span>
+      <a href="#dashboard" data-nav="dashboard">{{ ikon('grid') }}<span>Dashboard</span></a>
+      <a href="#kamar" data-nav="kamar">{{ ikon('bed') }}<span>Data Kamar</span></a>
+      <a href="#penghuni" data-nav="penghuni">{{ ikon('users') }}<span>Data Penghuni</span></a>
+      <a href="#sewa" data-nav="sewa">{{ ikon('key') }}<span>Penyewaan</span></a>
+      <a href="#laporan" data-nav="laporan">{{ ikon('file') }}<span>Laporan</span></a>
+    </nav>
+    <div class="sidebar-bawah">
+      <div class="profil-mini">
+        <span class="avatar">PK</span>
+        <span class="profil-teks"><strong>Pengelola Kost</strong><small>Admin lokal</small></span>
       </div>
-    </section>
+      <button type="button" class="btn-ciut" id="btn-ciut" aria-label="Ciutkan sidebar" title="Ciutkan sidebar">{{ ikon('collapse') }}</button>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay" hidden></div>
 
-    <!-- ========== Penghuni ========== -->
-      <h2>Data penghuni</h2>
-        <form action="{{ url_for('daftar_penghuni') }}" method="post">
-          <label>Nama <span class="wajib" aria-hidden="true">*</span>
-            <input name="nama" required maxlength="120" placeholder="Boboiboy" value="{{ nilai.get('nama', '') if galat.get('penghuni') }}">
-            <small class="petunjuk">Nama lengkap, maksimal 120 karakter.</small>
-          </label>
-          <label>Nomor telepon <span class="wajib" aria-hidden="true">*</span>
-            <input name="telepon" type="tel" required placeholder="081234567890" value="{{ nilai.get('telepon', '') if galat.get('penghuni') }}">
-            <small class="petunjuk">Format 081234567890 atau +6281234567890.</small>
-          </label>
-          <button>Daftarkan penghuni</button>
-        </form>
-      {{ pesan('penghuni') }}
-
-
-      <div class="tabel">
-        <table>
-          <thead>
-            <tr><th scope="col">ID</th><th scope="col">Nama</th><th scope="col">Telepon</th><th scope="col">Status</th></tr>
-          </thead>
-          <tbody>
-            {% for p in kost.penghuni %}
-            <tr>
-              <td>{{ p.id_penghuni }}</td>
-              <td>{{ p.nama }}</td>
-              <td>{{ p.no_telpon }}</td>
-              <td>{{ 'Menyewa' if p.penyewaan_aktif else 'Belum menyewa' }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="4" class="kosong">Belum ada penghuni.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
+  <!-- ================= KONTEN ================= -->
+  <div class="konten">
+    <header class="topbar">
+      <button type="button" class="btn-ikon" id="btn-menu" aria-label="Buka menu" aria-controls="sidebar">{{ ikon('menu') }}</button>
+      <div class="topbar-judul">
+        <h1 id="judul-halaman">Dashboard</h1>
+        <p id="sub-halaman">Ringkasan kondisi kost Anda.</p>
       </div>
-    </section>
-
-    <!-- ========== Penyewaan ========== -->
-    <section id="sewa">
-      <h2>Penyewaan kamar</h2>
-      <form action="{{ url_for('sewa') }}" method="post">
-        <label>Penghuni
-          <select name="identitas" required>
-            <option value="" disabled selected>Pilih penghuni</option>
-            {% for p in kost.penghuni if not p.penyewaan_aktif %}
-            <option value="{{ p.id_penghuni }}">{{ p.id_penghuni }} – {{ p.nama }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label>Kamar
-          <select name="nomor" required>
-            <option value="" disabled selected>Pilih kamar</option>
-            {% for k in kost.kamar if k.tersedia() %}
-            <option value="{{ k.nomor_kamar }}">{{ k.nomor_kamar }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label>Tanggal masuk
-          <input name="tanggal" type="date" required>
-        </label>
-        <button type="submit">Mulai sewa</button>
-      </form>
-
-      <h3>Akhiri sewa</h3>
-      <form id="form-akhir" action="{{ url_for('akhiri') }}" method="post">
-        <label>Kamar aktif
-          <select name="nomor" required>
-            <option value="" disabled selected>Pilih kamar</option>
-            {% for s in kost.penyewaan if s.aktif %}
-            <option value="{{ s.kamar.nomor_kamar }}" data-masuk="{{ s.tanggal_masuk }}">
-              {{ s.kamar.nomor_kamar }} – {{ s.penghuni.nama }}
-            </option>
-            {% endfor %}
-          </select>
-        </label>
-        <label>Tanggal keluar
-          <input name="tanggal" type="date" required>
-        </label>
-        <button type="submit" class="sekunder">Akhiri sewa</button>
-      </form>
-    </section>
-
-    <!-- ========== Laporan ========== -->
-    <section id="laporan">
-      <h2>Laporan penyewaan</h2>
-      <div class="aksi">
-        <a href="{{ url_for('index', laporan='detail', _anchor='laporan') }}">Detail</a>
-        <a href="{{ url_for('index', laporan='ringkas', _anchor='laporan') }}">Ringkas</a>
+      <div class="topbar-user">
+        <span class="avatar">PK</span>
+        <span class="user-teks"><strong>Pengelola Kost</strong><small>Data tersimpan di MySQL</small></span>
       </div>
-      <pre aria-label="Hasil laporan">{{ laporan }}</pre>
-    </section>
-  </main>
+    </header>
+
+    <main class="halaman-wrap">
+
+      <!-- ========== DASHBOARD ========== -->
+      <section class="halaman" data-halaman="dashboard" data-judul="Dashboard" data-sub="Ringkasan kondisi kost Anda.">
+        <div class="banner">
+          <div>
+            <h2>Selamat datang kembali</h2>
+            <p>Kelola kamar, penghuni, dan penyewaan dalam satu tempat.</p>
+          </div>
+          <div class="banner-aksi">
+            <button type="button" class="btn btn-putih" data-buka="modal-penghuni">{{ ikon('plus') }}Penghuni Baru</button>
+            <button type="button" class="btn btn-utama" data-buka="modal-sewa">{{ ikon('key') }}Mulai Sewa</button>
+          </div>
+        </div>
+
+        <div class="statistik">
+          <div class="kartu stat">
+            <div class="stat-ikon biru">{{ ikon('bed') }}</div>
+            <div><span>Total kamar</span><strong>{{ r['Total kamar'] }}</strong></div>
+          </div>
+          <div class="kartu stat">
+            <div class="stat-ikon hijau">{{ ikon('check') }}</div>
+            <div><span>Kamar tersedia</span><strong>{{ r['Kamar tersedia'] }}</strong></div>
+          </div>
+          <div class="kartu stat">
+            <div class="stat-ikon oranye">{{ ikon('key') }}</div>
+            <div><span>Kamar terisi</span><strong>{{ r['Kamar terisi'] }}</strong></div>
+          </div>
+          <div class="kartu stat">
+            <div class="stat-ikon ungu">{{ ikon('users') }}</div>
+            <div><span>Sewa aktif</span><strong>{{ r['Sewa aktif'] }}</strong><small>{{ r['Penghuni terdaftar'] }} penghuni terdaftar</small></div>
+          </div>
+        </div>
+
+        <div class="kartu">
+          <div class="kartu-kepala">
+            <div><h3>Aktivitas penyewaan terbaru</h3><p>Lima transaksi terakhir.</p></div>
+            <a class="tautan" href="#sewa">Lihat semua</a>
+          </div>
+          {% set terbaru = (kost.penyewaan | list)[-5:] | reverse | list %}
+          {% if terbaru %}
+          <ul class="aktivitas">
+            {% for s in terbaru %}
+            <li>
+              <span class="avatar kecil">{{ s.penghuni.nama[:1] | upper }}</span>
+              <div class="aktivitas-teks">
+                <strong>{{ s.penghuni.nama }}</strong>
+                <small>Kamar {{ s.kamar.nomor_kamar }} · masuk {{ s.tanggal_masuk }}{% if s.tanggal_keluar %} · keluar {{ s.tanggal_keluar }}{% endif %}</small>
+              </div>
+              <span class="badge {{ 'hijau' if s.aktif else 'abu' }}">{{ 'Aktif' if s.aktif else 'Selesai' }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="kosong">{{ ikon('inbox') }}<strong>Belum ada aktivitas</strong><p>Transaksi penyewaan akan muncul di sini.</p></div>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- ========== DATA KAMAR ========== -->
+      <section class="halaman" data-halaman="kamar" data-judul="Data Kamar" data-sub="Kelola daftar kamar, tipe, harga sewa, dan statusnya." hidden>
+        <div class="kartu">
+          <div class="toolbar">
+            <label class="cari">{{ ikon('search') }}<input type="search" placeholder="Cari nomor, tipe, atau harga…" data-cari="tabel-kamar" aria-label="Cari kamar"></label>
+            <div class="filter" role="group" aria-label="Filter status kamar" data-filter="tabel-kamar">
+              <button type="button" class="chip aktif" data-nilai="">Semua</button>
+              <button type="button" class="chip" data-nilai="tersedia">Tersedia</button>
+              <button type="button" class="chip" data-nilai="terisi">Terisi</button>
+            </div>
+            <button type="button" class="btn btn-utama" data-buka="modal-kamar">{{ ikon('plus') }}Tambah Kamar</button>
+          </div>
+          <div class="tabel">
+            <table id="tabel-kamar">
+              <thead><tr><th>Nomor kamar</th><th>Tipe</th><th>Harga sewa</th><th>Status</th><th class="aksi-kolom">Aksi</th></tr></thead>
+              <tbody>
+                {% for k in kost.kamar %}
+                <tr data-status="{{ k.status }}">
+                  <td><strong>{{ k.nomor_kamar }}</strong></td>
+                  <td><span class="badge {{ 'biru' if k.tipe == 'AC' else 'abu' }}">{{ k.tipe }}</span></td>
+                  <td>Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }}<small class="per"> / bulan</small></td>
+                  <td><span class="badge {{ 'hijau' if k.tersedia() else 'oranye' }}">{{ 'Tersedia' if k.tersedia() else 'Terisi' }}</span></td>
+                  <td class="aksi-kolom">
+                    {% if k.tersedia() %}<button type="button" class="btn btn-kecil btn-garis" data-buka="modal-sewa" data-isi-nomor="{{ k.nomor_kamar }}">Sewakan</button>{% else %}<span class="muted">—</span>{% endif %}
+                  </td>
+                </tr>
+                {% else %}
+                <tr class="baris-kosong"><td colspan="5"><div class="kosong">{{ ikon('inbox') }}<strong>Belum ada kamar</strong><p>Klik “Tambah Kamar” untuk mulai.</p></div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== DATA PENGHUNI ========== -->
+      <section class="halaman" data-halaman="penghuni" data-judul="Data Penghuni" data-sub="Daftar penghuni yang terdaftar di kost." hidden>
+        <div class="kartu">
+          <div class="toolbar">
+            <label class="cari">{{ ikon('search') }}<input type="search" placeholder="Cari ID, nama, atau telepon…" data-cari="tabel-penghuni" aria-label="Cari penghuni"></label>
+            <div class="filter" role="group" aria-label="Filter status penghuni" data-filter="tabel-penghuni">
+              <button type="button" class="chip aktif" data-nilai="">Semua</button>
+              <button type="button" class="chip" data-nilai="menyewa">Menyewa</button>
+              <button type="button" class="chip" data-nilai="belum">Belum menyewa</button>
+            </div>
+            <button type="button" class="btn btn-utama" data-buka="modal-penghuni">{{ ikon('plus') }}Daftarkan Penghuni</button>
+          </div>
+          <div class="tabel">
+            <table id="tabel-penghuni">
+              <thead><tr><th>ID penghuni</th><th>Nama</th><th>Nomor telepon</th><th>Status</th></tr></thead>
+              <tbody>
+                {% for p in kost.penghuni %}
+                <tr data-status="{{ 'menyewa' if p.penyewaan_aktif else 'belum' }}">
+                  <td><strong>{{ p.id_penghuni }}</strong></td>
+                  <td><span class="orang"><span class="avatar kecil">{{ p.nama[:1] | upper }}</span>{{ p.nama }}</span></td>
+                  <td>{{ p.no_telpon }}</td>
+                  <td><span class="badge {{ 'hijau' if p.penyewaan_aktif else 'abu' }}">{{ 'Menyewa' if p.penyewaan_aktif else 'Belum menyewa' }}</span></td>
+                </tr>
+                {% else %}
+                <tr class="baris-kosong"><td colspan="4"><div class="kosong">{{ ikon('inbox') }}<strong>Belum ada penghuni</strong><p>Klik “Daftarkan Penghuni” untuk menambahkan.</p></div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PENYEWAAN ========== -->
+      <section class="halaman" data-halaman="sewa" data-judul="Penyewaan" data-sub="Mulai dan akhiri penyewaan kamar." hidden>
+        <div class="kartu">
+          <div class="toolbar">
+            <label class="cari">{{ ikon('search') }}<input type="search" placeholder="Cari penghuni atau kamar…" data-cari="tabel-sewa" aria-label="Cari penyewaan"></label>
+            <div class="filter" role="group" aria-label="Filter status penyewaan" data-filter="tabel-sewa">
+              <button type="button" class="chip aktif" data-nilai="">Semua</button>
+              <button type="button" class="chip" data-nilai="aktif">Aktif</button>
+              <button type="button" class="chip" data-nilai="selesai">Selesai</button>
+            </div>
+            <div class="toolbar-aksi">
+              <button type="button" class="btn btn-garis" data-buka="modal-akhiri">{{ ikon('logout') }}Akhiri Sewa</button>
+              <button type="button" class="btn btn-utama" data-buka="modal-sewa">{{ ikon('plus') }}Mulai Sewa</button>
+            </div>
+          </div>
+          <div class="tabel">
+            <table id="tabel-sewa">
+              <thead><tr><th>Nama penghuni</th><th>Nomor kamar</th><th>Tanggal masuk</th><th>Tanggal keluar</th><th>Status</th><th class="aksi-kolom">Aksi</th></tr></thead>
+              <tbody>
+                {% for s in (kost.penyewaan | list | reverse) %}
+                <tr data-status="{{ 'aktif' if s.aktif else 'selesai' }}">
+                  <td><span class="orang"><span class="avatar kecil">{{ s.penghuni.nama[:1] | upper }}</span>{{ s.penghuni.nama }}</span></td>
+                  <td><strong>{{ s.kamar.nomor_kamar }}</strong></td>
+                  <td>{{ s.tanggal_masuk }}</td>
+                  <td>{{ s.tanggal_keluar or '—' }}</td>
+                  <td><span class="badge {{ 'hijau' if s.aktif else 'abu' }}">{{ 'Aktif' if s.aktif else 'Selesai' }}</span></td>
+                  <td class="aksi-kolom">
+                    {% if s.aktif %}<button type="button" class="btn btn-kecil btn-bahaya" data-buka="modal-akhiri" data-isi-nomor="{{ s.kamar.nomor_kamar }}">Akhiri</button>{% else %}<span class="muted">—</span>{% endif %}
+                  </td>
+                </tr>
+                {% else %}
+                <tr class="baris-kosong"><td colspan="6"><div class="kosong">{{ ikon('inbox') }}<strong>Belum ada penyewaan</strong><p>Klik “Mulai Sewa” setelah ada kamar dan penghuni.</p></div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== LAPORAN ========== -->
+      <section class="halaman" data-halaman="laporan" data-judul="Laporan" data-sub="Riwayat penyewaan dalam format detail atau ringkas." hidden>
+        <div class="kartu">
+          <div class="toolbar">
+            <div class="filter" role="group" aria-label="Jenis laporan">
+              <a class="chip {{ 'aktif' if jenis != 'ringkas' }}" href="{{ url_for('index', laporan='detail', _anchor='laporan') }}">Detail</a>
+              <a class="chip {{ 'aktif' if jenis == 'ringkas' }}" href="{{ url_for('index', laporan='ringkas', _anchor='laporan') }}">Ringkas</a>
+            </div>
+            {% if jenis != 'ringkas' %}
+            <label class="cari">{{ ikon('search') }}<input type="search" placeholder="Cari penghuni atau kamar…" data-cari="tabel-laporan" aria-label="Cari laporan"></label>
+            {% endif %}
+            <button type="button" class="btn btn-garis" id="btn-cetak">Cetak</button>
+          </div>
+
+          {% if jenis == 'ringkas' %}
+          <div class="laporan-ringkas">
+            {{ ikon('file') }}
+            <div><span>Ringkasan penyewaan</span><strong>{{ laporan }}</strong></div>
+          </div>
+          {% else %}
+          <div class="tabel">
+            <table id="tabel-laporan">
+              <thead><tr><th>No</th><th>Penghuni</th><th>Kamar</th><th>Tanggal masuk</th><th>Tanggal keluar</th><th>Status</th></tr></thead>
+              <tbody>
+                {% for s in kost.penyewaan %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td>{{ s.penghuni.nama }}</td>
+                  <td><strong>{{ s.kamar.nomor_kamar }}</strong></td>
+                  <td>{{ s.tanggal_masuk }}</td>
+                  <td>{{ s.tanggal_keluar or 'Aktif' }}</td>
+                  <td><span class="badge {{ 'hijau' if s.aktif else 'abu' }}">{{ 'Aktif' if s.aktif else 'Selesai' }}</span></td>
+                </tr>
+                {% else %}
+                <tr class="baris-kosong"><td colspan="6"><div class="kosong">{{ ikon('inbox') }}<strong>Belum ada transaksi</strong><p>Riwayat penyewaan akan tampil di sini.</p></div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+{# ================= MODAL FORM ================= #}
+{# Tiap form tetap POST ke endpoint lama dengan nama field yang sama. #}
+
+<dialog class="modal" id="modal-kamar" {{ 'data-buka-otomatis' if galat.get('kamar') }} data-halaman="kamar">
+  <form action="{{ url_for('tambah_kamar') }}" method="post">
+    <div class="modal-kepala"><h3>Tambah kamar</h3><button type="button" class="btn-ikon" data-tutup aria-label="Tutup">{{ ikon('x') }}</button></div>
+    <div class="modal-badan">
+      <p class="muted">Kolom bertanda <span class="wajib" aria-hidden="true">*</span> wajib diisi.</p>
+      {{ pesan_gagal('kamar') }}
+      <label><span class="judul">Nomor kamar <span class="wajib" aria-hidden="true">*</span></span>
+        <input name="nomor" required maxlength="30" placeholder="Contoh: A01" autocomplete="off" value="{{ nilai.get('nomor', '') if galat.get('kamar') }}">
+        <small class="petunjuk">Maksimal 30 karakter. Tidak boleh sama dengan kamar lain.</small>
+      </label>
+      <label><span class="judul">Tipe kamar <span class="wajib" aria-hidden="true">*</span></span>
+        <select name="tipe" required>
+          <option value="" disabled {{ 'selected' if not (galat.get('kamar') and nilai.get('tipe')) }}>Pilih tipe kamar</option>
+          {% for t in ['AC', 'Non AC'] %}
+          <option value="{{ t }}" {{ 'selected' if galat.get('kamar') and nilai.get('tipe') == t }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+        <small class="petunjuk">Pilih AC atau Non AC.</small>
+      </label>
+      <label><span class="judul">Harga sewa per bulan (Rp) <span class="wajib" aria-hidden="true">*</span></span>
+        <input name="harga" type="number" inputmode="numeric" min="1" step="1" required placeholder="Contoh: 750000" value="{{ nilai.get('harga', '') if galat.get('kamar') }}">
+        <small class="petunjuk">Angka bulat tanpa titik, lebih dari 0.</small>
+      </label>
+    </div>
+    <div class="modal-kaki">
+      <button type="button" class="btn btn-garis" data-tutup>Batal</button>
+      <button type="submit" class="btn btn-utama">Tambah kamar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="modal-penghuni" {{ 'data-buka-otomatis' if galat.get('penghuni') }} data-halaman="penghuni">
+  <form action="{{ url_for('daftar_penghuni') }}" method="post">
+    <div class="modal-kepala"><h3>Daftarkan penghuni</h3><button type="button" class="btn-ikon" data-tutup aria-label="Tutup">{{ ikon('x') }}</button></div>
+    <div class="modal-badan">
+      <p class="muted">Kolom bertanda <span class="wajib" aria-hidden="true">*</span> wajib diisi. ID penghuni dibuat otomatis.</p>
+      {{ pesan_gagal('penghuni') }}
+      <label><span class="judul">Nama lengkap <span class="wajib" aria-hidden="true">*</span></span>
+        <input name="nama" required maxlength="120" placeholder="Contoh: Boboiboy" autocomplete="off" value="{{ nilai.get('nama', '') if galat.get('penghuni') }}">
+        <small class="petunjuk">Maksimal 120 karakter.</small>
+      </label>
+      <label><span class="judul">Nomor telepon <span class="wajib" aria-hidden="true">*</span></span>
+        <input name="telepon" type="tel" inputmode="tel" required pattern="(?:\+62|62|0)8[0-9]{8,11}" placeholder="Contoh: 081234567890" value="{{ nilai.get('telepon', '') if galat.get('penghuni') }}">
+        <small class="petunjuk">Format 081234567890 atau +6281234567890.</small>
+      </label>
+    </div>
+    <div class="modal-kaki">
+      <button type="button" class="btn btn-garis" data-tutup>Batal</button>
+      <button type="submit" class="btn btn-utama">Daftarkan penghuni</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="modal-sewa" {{ 'data-buka-otomatis' if galat.get('sewa') }} data-halaman="sewa">
+  <form action="{{ url_for('sewa') }}" method="post">
+    <div class="modal-kepala"><h3>Mulai penyewaan</h3><button type="button" class="btn-ikon" data-tutup aria-label="Tutup">{{ ikon('x') }}</button></div>
+    <div class="modal-badan">
+      <p class="muted">Kolom bertanda <span class="wajib" aria-hidden="true">*</span> wajib diisi.</p>
+      {{ pesan_gagal('sewa') }}
+      <label><span class="judul">Penghuni <span class="wajib" aria-hidden="true">*</span></span>
+        <select name="identitas" required>
+          <option value="">Pilih penghuni</option>
+          {% for p in kost.penghuni if not p.penyewaan_aktif %}
+          <option value="{{ p.id_penghuni }}" {{ 'selected' if galat.get('sewa') and nilai.get('identitas') == p.id_penghuni }}>{{ p.id_penghuni }} – {{ p.nama }}</option>
+          {% endfor %}
+        </select>
+        <small class="petunjuk">Hanya penghuni yang belum menyewa kamar.</small>
+      </label>
+      <label><span class="judul">Kamar <span class="wajib" aria-hidden="true">*</span></span>
+        <select name="nomor" required>
+          <option value="">Pilih kamar</option>
+          {% for k in kost.kamar if k.tersedia() %}
+          <option value="{{ k.nomor_kamar }}" {{ 'selected' if galat.get('sewa') and nilai.get('nomor') == k.nomor_kamar }}>{{ k.nomor_kamar }} – {{ k.tipe }} (Rp{{ '{:,}'.format(k.harga_sewa).replace(',', '.') }})</option>
+          {% endfor %}
+        </select>
+        <small class="petunjuk">Hanya kamar yang masih tersedia.</small>
+      </label>
+      <label><span class="judul">Tanggal masuk <span class="wajib" aria-hidden="true">*</span></span>
+        <input type="date" name="tanggal" required value="{{ nilai.get('tanggal', '') if galat.get('sewa') }}">
+        <small class="petunjuk">Tanggal penghuni mulai menempati kamar.</small>
+      </label>
+    </div>
+    <div class="modal-kaki">
+      <button type="button" class="btn btn-garis" data-tutup>Batal</button>
+      <button type="submit" class="btn btn-utama">Mulai sewa</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="modal-akhiri" {{ 'data-buka-otomatis' if galat.get('akhiri') }} data-halaman="sewa">
+  <form id="form-akhir" action="{{ url_for('akhiri') }}" method="post">
+    <div class="modal-kepala"><h3>Akhiri penyewaan</h3><button type="button" class="btn-ikon" data-tutup aria-label="Tutup">{{ ikon('x') }}</button></div>
+    <div class="modal-badan">
+      <p class="muted">Kolom bertanda <span class="wajib" aria-hidden="true">*</span> wajib diisi.</p>
+      {{ pesan_gagal('akhiri') }}
+      <label><span class="judul">Kamar aktif <span class="wajib" aria-hidden="true">*</span></span>
+        <select name="nomor" required>
+          <option value="">Pilih kamar</option>
+          {% for s in kost.penyewaan if s.aktif %}
+          <option value="{{ s.kamar.nomor_kamar }}" {{ 'selected' if galat.get('akhiri') and nilai.get('nomor') == s.kamar.nomor_kamar }} data-masuk="{{ s.tanggal_masuk }}">{{ s.kamar.nomor_kamar }} – {{ s.penghuni.nama }}</option>
+          {% endfor %}
+        </select>
+        <small class="petunjuk">Pilih kamar yang sedang disewa.</small>
+      </label>
+      <label><span class="judul">Tanggal keluar <span class="wajib" aria-hidden="true">*</span></span>
+        <input type="date" name="tanggal" required value="{{ nilai.get('tanggal', '') if galat.get('akhiri') }}">
+        <small class="petunjuk" id="petunjuk-keluar">Tidak boleh lebih awal dari tanggal masuk.</small>
+      </label>
+    </div>
+    <div class="modal-kaki">
+      <button type="button" class="btn btn-garis" data-tutup>Batal</button>
+      <button type="submit" class="btn btn-bahaya-solid">Akhiri sewa</button>
+    </div>
+  </form>
+</dialog>
+
+{# Dialog konfirmasi sebelum tindakan penting #}
+<dialog class="modal modal-kecil" id="modal-konfirmasi">
+  <div class="modal-kepala"><h3>Konfirmasi</h3></div>
+  <div class="modal-badan"><p id="teks-konfirmasi">Yakin ingin melanjutkan?</p></div>
+  <div class="modal-kaki">
+    <button type="button" class="btn btn-garis" id="konfirmasi-batal">Batal</button>
+    <button type="button" class="btn btn-bahaya-solid" id="konfirmasi-ya">Ya, akhiri</button>
+  </div>
+</dialog>
+
+{# Pesan sukses dari server (flash) – diubah menjadi toast oleh JavaScript #}
+{{ toast_sukses('kamar') }}{{ toast_sukses('penghuni') }}{{ toast_sukses('sewa') }}{{ toast_sukses('akhiri') }}
+
+<div class="toast-wadah" id="toast-wadah" aria-live="polite"></div>
 </body>
 </html>
