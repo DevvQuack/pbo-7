@@ -1,20 +1,17 @@
 from layanan.repository import RepositoryKost
 
-# [CLASS, SRP] Koordinasi use case, tidak menulis SQL atau HTML.
+# SRP
 class AplikasiKost:
-    # [DIP, DEPENDENCY INJECTION] Menerima kontrak repository dari luar.
     def __init__(self, repository: RepositoryKost):
-        # [ENKAPSULASI] Dependensi disimpan sebagai atribut private.
+        # ENKAPSULASI
         self.__repository = repository
 
-    # [ABSTRAKSI] Service menggunakan API repository tanpa mengetahui SQL.
     def baca(self):
         return self.__repository.baca()
 
     def tambah_kamar(self, nomor, tipe, harga):
         if len(nomor.strip()) > 30 or len(tipe.strip()) > 60:
             raise ValueError('Nomor atau tipe kamar terlalu panjang.')
-        # [INTERAKSI OBJEK] Service memakai kontrak sesi; commit/rollback ditangani repository.
         with self.__repository.transaksi() as sesi:
             kamar = sesi.baca().tambah_kamar(nomor, tipe, harga)
             sesi.tambah_kamar(kamar)
